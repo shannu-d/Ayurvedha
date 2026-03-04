@@ -32,7 +32,7 @@ const resources = {
             instagram: "Instagram",
             twitter: "Twitter",
             pinterest: "Pinterest",
-            footerCopyright: "© 2026 Ayurvedh. All rights reserved.",
+            footerCopyright: "© 2026 Ayurvedha. All rights reserved.",
 
             // Home / Index
             newCollection: "New Collection 2025",
@@ -70,7 +70,7 @@ const resources = {
 
             // Register
             createAccount: "Create Account",
-            joinCommunity: "Join the Ayurvedh community",
+            joinCommunity: "Join the Ayurvedha community",
             fullName: "Full Name",
             sendingOtp: "Sending OTP...",
             alreadyHaveAccount: "Already have an account?",
@@ -180,6 +180,7 @@ const resources = {
             gmpCertified: "GMP Certified",
             labTested: "Lab Tested",
             naturalProduct: "100% Natural",
+            buyNow: "Buy Now",
         },
     },
 
@@ -361,6 +362,7 @@ const resources = {
             gmpCertified: "GMP సర్టిఫైడ్",
             labTested: "ల్యాబ్ పరీక్షించబడింది",
             naturalProduct: "100% సహజంగా",
+            buyNow: "ఇప్పుడే కొనండి",
         },
     },
 
@@ -432,7 +434,7 @@ const resources = {
 
             // Register
             createAccount: "खाता बनाएं",
-            joinCommunity: "Ayurvedh समुदाय में शामिल हों",
+            joinCommunity: "Ayurvedha समुदाय में शामिल हों",
             fullName: "पूरा नाम",
             sendingOtp: "OTP भेजा जा रहा है...",
             alreadyHaveAccount: "पहले से खाता है?",
@@ -542,6 +544,7 @@ const resources = {
             gmpCertified: "GMP प्रमाणित",
             labTested: "लैब परीक्षित",
             naturalProduct: "100% प्राकृतिक",
+            buyNow: "अभी खरीदें",
         },
     },
 
@@ -613,7 +616,7 @@ const resources = {
 
             // Register
             createAccount: "கணக்கை உருவாக்கவும்",
-            joinCommunity: "Ayurvedh சமூகத்தில் சேரவும்",
+            joinCommunity: "Ayurvedha சமூகத்தில் சேரவும்",
             fullName: "முழு பெயர்",
             sendingOtp: "OTP அனுப்பப்படுகிறது...",
             alreadyHaveAccount: "ஏற்கனவே கணக்கு உள்ளதா?",
@@ -723,6 +726,7 @@ const resources = {
             gmpCertified: "GMP சான்றளிக்கப்பட்டது",
             labTested: "ஆய்வகத்தில் சோதித்தது",
             naturalProduct: "100% இயற்கை",
+            buyNow: "இப்போதே வாங்குங்கள்",
         },
     },
 
@@ -794,7 +798,7 @@ const resources = {
 
             // Register
             createAccount: "അക്കൗണ്ട് ഉണ്ടാക്കൂ",
-            joinCommunity: "Ayurvedh കമ്മ്യൂണിറ്റിയിൽ ചേരൂ",
+            joinCommunity: "Ayurvedha കമ്മ്യൂണിറ്റിയിൽ ചേരൂ",
             fullName: "പൂർണ്ണ നാമം",
             sendingOtp: "OTP അയക്കുന്നു...",
             alreadyHaveAccount: "ഇതിനകം അക്കൗണ്ട് ഉണ്ടോ?",
@@ -904,6 +908,7 @@ const resources = {
             gmpCertified: "GMP സർട്ടിഫൈഡ്",
             labTested: "ലാബ് പരിശോധിച്ചത്",
             naturalProduct: "100% പ്രകൃതിദത്തം",
+            buyNow: "ഇപ്പോൾ വാങ്ങൂ",
         },
     },
 };

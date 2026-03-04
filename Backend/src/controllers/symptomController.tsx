@@ -2,37 +2,71 @@ import { Request, Response } from 'express';
 import Groq from 'groq-sdk';
 import { Herb } from '../models/Herb';
 import { Product } from '../models/Product';
+import { SymptomHistory } from '../models/SymptomHistory';
+import { userService } from '../services/userService';
 import { env } from '../config/env';
+import { fetchHerbResearch } from '../services/pubmedService';
 
 const groq = new Groq({ apiKey: env.GROQ_API_KEY });
 
 // ── Symptom → herb property keyword map ──────────────────────────────────────
 //  Each symptom maps to weighted herb fields to score against
 const SYMPTOM_MAP: Record<string, { keywords: string[]; doshaImbalance: string }> = {
+    // Mental & Nervous
     stress: { keywords: ['stress', 'anxiety', 'calming', 'nervine', 'adaptogen', 'mind', 'cortisol'], doshaImbalance: 'Vata' },
     anxiety: { keywords: ['anxiety', 'stress', 'calming', 'sedative', 'nervine', 'mind'], doshaImbalance: 'Vata' },
     insomnia: { keywords: ['sleep', 'insomnia', 'sedative', 'calming', 'rest', 'nervine'], doshaImbalance: 'Vata' },
-    fatigue: { keywords: ['fatigue', 'energy', 'strength', 'vitality', 'tonic', 'adaptogen'], doshaImbalance: 'Vata' },
-    headache: { keywords: ['headache', 'migraine', 'pain', 'inflammation', 'cooling'], doshaImbalance: 'Pitta' },
-    fever: { keywords: ['fever', 'antipyretic', 'cooling', 'anti-inflammatory', 'infection'], doshaImbalance: 'Pitta' },
-    inflammation: { keywords: ['inflammation', 'anti-inflammatory', 'pain', 'swelling', 'arthritis'], doshaImbalance: 'Pitta' },
-    acne: { keywords: ['skin', 'acne', 'blood purifier', 'detox', 'anti-bacterial', 'pitta'], doshaImbalance: 'Pitta' },
-    digestion: { keywords: ['digestion', 'digestive', 'gut', 'stomach', 'constipation', 'bowel', 'gastric'], doshaImbalance: 'Kapha' },
+    memory: { keywords: ['memory', 'cognitive', 'brain', 'focus', 'nootropic', 'concentration'], doshaImbalance: 'Vata' },
+    depression: { keywords: ['depression', 'mood', 'uplifting', 'nervine', 'mind'], doshaImbalance: 'Kapha' },
+
+    // Respiratory & Immune
     cough: { keywords: ['cough', 'respiratory', 'bronchial', 'expectorant', 'lung', 'throat'], doshaImbalance: 'Kapha' },
     cold: { keywords: ['cold', 'immunity', 'anti-viral', 'respiratory', 'mucus', 'nasal'], doshaImbalance: 'Kapha' },
     immunity: { keywords: ['immunity', 'immune', 'anti-viral', 'anti-bacterial', 'infection', 'resistance'], doshaImbalance: 'Kapha' },
-    'joint pain': { keywords: ['joint', 'arthritis', 'pain', 'anti-inflammatory', 'rheumatic', 'vata'], doshaImbalance: 'Vata' },
-    'hair loss': { keywords: ['hair', 'scalp', 'alopecia', 'nourish', 'follicle', 'rejuvenate'], doshaImbalance: 'Pitta' },
-    'weight gain': { keywords: ['weight', 'obesity', 'metabolism', 'fat', 'digestive', 'detox'], doshaImbalance: 'Kapha' },
+    asthma: { keywords: ['asthma', 'bronchial', 'respiratory', 'wheezing', 'lung'], doshaImbalance: 'Kapha' },
+    fever: { keywords: ['fever', 'antipyretic', 'cooling', 'anti-inflammatory', 'infection'], doshaImbalance: 'Pitta' },
+
+    // Digestion & Metabolic
+    digestion: { keywords: ['digestion', 'digestive', 'gut', 'stomach', 'constipation', 'bowel', 'gastric'], doshaImbalance: 'Kapha' },
+    constipation: { keywords: ['constipation', 'laxative', 'bowel', 'digestive', 'stool', 'gut'], doshaImbalance: 'Vata' },
+    acidity: { keywords: ['acidity', 'heartburn', 'cooling', 'pitta', 'stomach', 'ulcer'], doshaImbalance: 'Pitta' },
+    bloating: { keywords: ['bloating', 'gas', 'carminative', 'flatulence', 'digestion'], doshaImbalance: 'Vata' },
+    liver: { keywords: ['liver', 'hepato', 'detox', 'hepatitis', 'bile', 'jaundice'], doshaImbalance: 'Pitta' },
     diabetes: { keywords: ['diabetes', 'blood sugar', 'hypoglycemic', 'glucose', 'insulin', 'pancreas'], doshaImbalance: 'Kapha' },
     cholesterol: { keywords: ['cholesterol', 'lipid', 'heart', 'cardiovascular', 'fat', 'liver'], doshaImbalance: 'Kapha' },
-    memory: { keywords: ['memory', 'cognitive', 'brain', 'focus', 'nootropic', 'concentration'], doshaImbalance: 'Vata' },
-    constipation: { keywords: ['constipation', 'laxative', 'bowel', 'digestive', 'stool', 'gut'], doshaImbalance: 'Vata' },
-    liver: { keywords: ['liver', 'hepato', 'detox', 'hepatitis', 'bile', 'jaundice'], doshaImbalance: 'Pitta' },
+    'weight gain': { keywords: ['weight', 'obesity', 'metabolism', 'fat', 'digestive', 'detox'], doshaImbalance: 'Kapha' },
+    'weight loss': { keywords: ['weight loss', 'nourish', 'building', 'strength', 'tonic'], doshaImbalance: 'Vata' },
+
+    // Pain & Inflammation
+    headache: { keywords: ['headache', 'migraine', 'pain', 'inflammation', 'cooling'], doshaImbalance: 'Pitta' },
+    inflammation: { keywords: ['inflammation', 'anti-inflammatory', 'pain', 'swelling', 'arthritis'], doshaImbalance: 'Pitta' },
+    'joint pain': { keywords: ['joint', 'arthritis', 'pain', 'anti-inflammatory', 'rheumatic', 'vata'], doshaImbalance: 'Vata' },
+    muscle: { keywords: ['muscle', 'spasm', 'cramp', 'relaxant', 'pain'], doshaImbalance: 'Vata' },
+
+    // Skin & Hair
+    acne: { keywords: ['skin', 'acne', 'blood purifier', 'detox', 'anti-bacterial', 'pitta'], doshaImbalance: 'Pitta' },
+    eczema: { keywords: ['eczema', 'skin', 'itch', 'cooling', 'blood purifier', 'rash'], doshaImbalance: 'Pitta' },
+    'hair loss': { keywords: ['hair', 'scalp', 'alopecia', 'nourish', 'follicle', 'rejuvenate'], doshaImbalance: 'Pitta' },
+    dandruff: { keywords: ['dandruff', 'scalp', 'flaky', 'anti-fungal', 'hair'], doshaImbalance: 'Kapha' },
+
+    // Women's & Men's Health
+    hormones: { keywords: ['hormone', 'endocrine', 'irregular', 'balance', 'reproductive'], doshaImbalance: 'Pitta' },
+    pcos: { keywords: ['pcos', 'ovary', 'hormone', 'menstrual', 'cyst'], doshaImbalance: 'Kapha' },
+    menopause: { keywords: ['menopause', 'hot flash', 'cooling', 'hormone', 'aging'], doshaImbalance: 'Pitta' },
+    vitality: { keywords: ['vitality', 'strength', 'stamina', 'aphrodisiac', 'energy', 'rejuvenate'], doshaImbalance: 'Vata' },
+    fatigue: { keywords: ['fatigue', 'energy', 'strength', 'vitality', 'tonic', 'adaptogen'], doshaImbalance: 'Vata' },
+
+    // Renal & Urinary
+    kidney: { keywords: ['kidney', 'urinary', 'stone', 'diuretic', 'renal', 'bladder'], doshaImbalance: 'Pitta' },
+    uti: { keywords: ['uti', 'urinary', 'infection', 'cooling', 'burning'], doshaImbalance: 'Pitta' },
+
+    // Eye & Dental
+    eye: { keywords: ['eye', 'vision', 'cooling', 'sight'], doshaImbalance: 'Pitta' },
+    dental: { keywords: ['dental', 'tooth', 'gum', 'oral', 'anti-bacterial'], doshaImbalance: 'Kapha' },
 };
 
 // ── Score a single herb against detected symptoms ─────────────────────────────
-function scoreHerb(herb: any, detectedSymptoms: string[]): number {
+function scoreHerb(herb: any, searchTerms: string[]): number {
     let score = 0;
     const herbText = [
         herb.name,
@@ -43,19 +77,26 @@ function scoreHerb(herb: any, detectedSymptoms: string[]): number {
         ...(herb.category || []),
     ].join(' ').toLowerCase();
 
-    for (const symptom of detectedSymptoms) {
-        const mapping = SYMPTOM_MAP[symptom];
-        if (!mapping) continue;
+    for (const term of searchTerms) {
+        const mapping = SYMPTOM_MAP[term];
 
-        for (const keyword of mapping.keywords) {
-            if (herbText.includes(keyword.toLowerCase())) {
-                score += 2; // +2 per matching keyword
+        if (mapping) {
+            // If it's a mapped symptom, use its specific keywords
+            for (const keyword of mapping.keywords) {
+                if (herbText.includes(keyword.toLowerCase())) {
+                    score += 2; // +2 per matching keyword
+                }
             }
-        }
 
-        // Bonus: dosha alignment
-        if (herb.dosha?.some((d: string) => d.toLowerCase().includes(mapping.doshaImbalance.toLowerCase()))) {
-            score += 3;
+            // Bonus: dosha alignment
+            if (herb.dosha?.some((d: string) => d.toLowerCase().includes(mapping.doshaImbalance.toLowerCase()))) {
+                score += 3;
+            }
+        } else {
+            // Fallback: If no mapping, check if the raw term appears in the herb text
+            if (herbText.includes(term.toLowerCase())) {
+                score += 5; // Direct match on unmapped symptom is high intent
+            }
         }
     }
 
@@ -113,10 +154,11 @@ export const symptomController = {
             const products = await Product.find().select('name price image _id category stock');
 
             // 4. Score and rank herbs
+            const scoringSymptoms = detectedSymptoms.length > 0 ? detectedSymptoms : [input.toLowerCase()];
             const scored = allHerbs
                 .map(herb => ({
                     herb,
-                    score: scoreHerb(herb, detectedSymptoms.length > 0 ? detectedSymptoms : [input.toLowerCase()]),
+                    score: scoreHerb(herb, scoringSymptoms),
                 }))
                 .filter(h => h.score > 0)
                 .sort((a, b) => b.score - a.score)
@@ -158,10 +200,16 @@ For each herb give: name, why it helps, key benefits, and normal dosage. Keep it
 
             // 6. Build result list with matched product links
             const results = scored.map(({ herb, score }) => {
-                const matchedProduct = products.find(p =>
-                    p.name.toLowerCase().includes(herb.name.split(' ')[0].toLowerCase()) ||
-                    herb.name.toLowerCase().includes(p.name.split(' ')[0].toLowerCase())
-                );
+                const herbNames = [
+                    herb.name.toLowerCase(),
+                    (herb.sanskritName || '').toLowerCase(),
+                    ...(herb.otherNames || []).map((n: string) => n.toLowerCase())
+                ].filter(Boolean);
+
+                const matchedProduct = products.find(p => {
+                    const prodName = p.name.toLowerCase();
+                    return herbNames.some(hn => prodName.includes(hn) || hn.includes(prodName.split(' ')[0]));
+                });
 
                 // Safety flag
                 const safetyFlags: string[] = [];
@@ -176,16 +224,18 @@ For each herb give: name, why it helps, key benefits, and normal dosage. Keep it
                         description: herb.description,
                         benefits: herb.benefits?.slice(0, 3),
                         dosage: herb.dosage,
-                        dosageForms: herb.dosageForms?.slice(0, 2),
+                        dosageForms: herb.dosageForms,
                         category: herb.category,
                         dosha: herb.dosha,
                         image: herb.image,
                         researchBadge: (herb as any).researchBadge || false,
                         activeCompounds: (herb as any).activeCompounds || [],
                         pubmedLinks: (herb as any).pubmedLinks || [],
+                        // pubmedArticles populated below via real API
+                        pubmedArticles: [] as any[],
                     },
                     score,
-                    matchScore: Math.min(100, score * 10), // percentage-style confidence
+                    matchScore: Math.min(100, score * 10),
                     safetyFlags,
                     product: matchedProduct ? {
                         _id: matchedProduct._id,
@@ -197,7 +247,24 @@ For each herb give: name, why it helps, key benefits, and normal dosage. Keep it
                 };
             });
 
-            // 7. AI explanation using Groq
+            // 7. Fetch real PubMed articles for top herbs in parallel (non-blocking)
+            try {
+                const pubmedFetches = results.slice(0, 3).map(async (r) => {
+                    if ((r.herb as any).researchBadge) {
+                        const articles = await fetchHerbResearch(r.herb.name, r.herb.activeCompounds);
+                        (r.herb as any).pubmedArticles = articles;
+                        // Also update pubmedLinks to the real ones if we got results
+                        if (articles.length > 0) {
+                            (r.herb as any).pubmedLinks = articles.map((a: any) => a.url);
+                        }
+                    }
+                });
+                await Promise.all(pubmedFetches);
+            } catch (pubmedErr) {
+                console.error('PubMed enrichment error (non-fatal):', pubmedErr);
+            }
+
+            // 8. AI explanation using Groq
             let aiExplanation = '';
             if (env.GROQ_API_KEY && results.length > 0) {
                 const topHerbs = results.slice(0, 3).map(r => r.herb.name).join(', ');
@@ -230,6 +297,30 @@ Always end with: "Please consult an Ayurvedic practitioner for personalized advi
                 }
             }
 
+            // Save to history if logged in
+            const authHeader = req.headers.authorization;
+            let userId = null;
+            if (authHeader && authHeader.startsWith('Bearer ')) {
+                const token = authHeader.split(' ')[1];
+                const decoded = userService.verifyToken(token);
+                if (decoded) userId = decoded.id;
+            }
+
+            if (userId) {
+                try {
+                    await SymptomHistory.create({
+                        user: userId,
+                        query: input,
+                        detectedSymptoms: detectedSymptoms,
+                        dosha: doshaAnalysis.dosha,
+                        doshaCount: doshaAnalysis.count,
+                        topHerbs: results.slice(0, 3).map(r => r.herb.name),
+                    });
+                } catch (historyErr) {
+                    console.error('Failed to save symptom history:', historyErr);
+                }
+            }
+
             res.status(200).json({
                 detectedSymptoms,
                 doshaAnalysis,
@@ -240,6 +331,38 @@ Always end with: "Please consult an Ayurvedic practitioner for personalized advi
         } catch (error) {
             console.error('Symptom analysis error:', error);
             res.status(500).json({ message: 'Failed to analyze symptoms. Please try again.' });
+        }
+    },
+
+    /**
+     * GET /api/symptoms/history
+     * Get the logged-in user's symptom analysis history
+     */
+    async getHistory(req: Request, res: Response): Promise<void> {
+        try {
+            const userId = (req as any).user?.id;
+            const history = await SymptomHistory.find({ user: userId })
+                .sort({ createdAt: -1 })
+                .limit(20);
+            res.status(200).json({ history });
+        } catch (error) {
+            console.error('Get symptom history error:', error);
+            res.status(500).json({ message: 'Failed to fetch history' });
+        }
+    },
+
+    /**
+     * DELETE /api/symptoms/history
+     * Clear the logged-in user's symptom analysis history
+     */
+    async clearHistory(req: Request, res: Response): Promise<void> {
+        try {
+            const userId = (req as any).user?.id;
+            await SymptomHistory.deleteMany({ user: userId });
+            res.status(200).json({ message: 'Symptom history cleared' });
+        } catch (error) {
+            console.error('Clear symptom history error:', error);
+            res.status(500).json({ message: 'Failed to clear history' });
         }
     },
 };

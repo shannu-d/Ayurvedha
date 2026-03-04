@@ -11,17 +11,21 @@
   "keywords": [],
   "author": "",
   "license": "ISC",
-  "description": "Ayurvedh Backend with OTP Authentication",
+  "description": "Ayurvedha Backend with OTP Authentication",
   "dependencies": {
     "@google/generative-ai": "^0.24.1",
+    "axios": "^1.13.6",
     "bcryptjs": "^3.0.3",
     "cors": "^2.8.6",
     "dotenv": "^17.3.1",
     "express": "^5.2.1",
+    "google-auth-library": "^10.6.1",
     "groq-sdk": "^0.37.0",
     "jsonwebtoken": "^9.0.3",
     "mongoose": "^8.23.0",
-    "nodemailer": "^8.0.1"
+    "nodemailer": "^8.0.1",
+    "razorpay": "^2.9.6",
+    "twilio": "^5.12.2"
   },
   "devDependencies": {
     "@types/bcryptjs": "^2.4.6",

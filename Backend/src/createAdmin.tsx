@@ -8,7 +8,7 @@ import { User } from './models/User';
 const run = async () => {
     await connectDB();
 
-    const email = 'admin@ayurvedh.com';
+    const email = 'admin@ayurvedha.com';
     const existing = await User.findOne({ email });
     if (existing) {
         await User.findOneAndUpdate({ email }, { role: 'admin', isVerified: true });
@@ -18,7 +18,7 @@ const run = async () => {
         console.log('✅ Admin account created!');
     }
     console.log('\n─────────────────────────────');
-    console.log('  Email   : admin@ayurvedh.com');
+    console.log('  Email   : admin@ayurvedha.com');
     console.log('  Password: Admin@123');
     console.log('  URL     : http://localhost:8080/login');
     console.log('─────────────────────────────\n');

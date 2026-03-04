@@ -17,7 +17,7 @@ export const otpService = {
   async saveOtp(
     email: string,
     otp: string,
-    purpose: 'registration' | 'login' | 'password-reset'
+    purpose: 'registration' | 'login' | 'password-reset' | 'phone-verification'
   ): Promise<void> {
     // Remove any existing OTP for this email and purpose
     await Otp.deleteMany({ email, purpose });
@@ -40,7 +40,7 @@ export const otpService = {
   async verifyOtp(
     email: string,
     otp: string,
-    purpose: 'registration' | 'login' | 'password-reset'
+    purpose: 'registration' | 'login' | 'password-reset' | 'phone-verification'
   ): Promise<boolean> {
     const otpRecord = await Otp.findOne({
       email,

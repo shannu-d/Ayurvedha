@@ -8,6 +8,9 @@ import orderRoutes from './routes/orderRoutes';
 import adminRoutes from './routes/adminRoutes';
 import chatRoutes from './routes/chatRoutes';
 import symptomRoutes from './routes/symptomRoutes';
+import adminAiRoutes from './routes/adminAiRoutes';
+import paymentRoutes from './routes/paymentRoutes';
+import reviewRoutes from './routes/reviewRoutes';
 
 const app = express();
 
@@ -27,6 +30,9 @@ app.use('/api/orders', orderRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/chat', chatRoutes);
 app.use('/api/symptoms', symptomRoutes);
+app.use('/api/admin/ai', adminAiRoutes);
+app.use('/api/payments', paymentRoutes);
+app.use('/api/reviews', reviewRoutes);
 
 // Health check
 app.get('/health', (req, res) => {
@@ -51,7 +57,7 @@ const startServer = async () => {
     app.listen(env.PORT, () => {
       console.log(`🚀 Server running on port ${env.PORT}`);
       console.log(`📝 Environment: ${env.NODE_ENV}`);
-      console.log(`📦 Routes: /api/auth | /api/products | /api/orders | /api/admin | /api/chat | /api/symptoms`);
+      console.log(`📦 Routes: /api/auth | /api/products | /api/orders | /api/admin | /api/chat | /api/symptoms | /api/admin/ai`);
     });
   } catch (error) {
     console.error('Failed to start server:', error);

@@ -108,6 +108,24 @@ export const productController = {
                     if (translation.uses?.length) herbData.uses = translation.uses;
                     if (translation.indications?.length) herbData.indications = translation.indications;
                     if (translation.healthBenefitGroups?.length) herbData.healthBenefitGroups = translation.healthBenefitGroups;
+                    if (translation.precautions?.length) herbData.precautions = translation.precautions;
+                    if (translation.contraindications?.length) herbData.contraindications = translation.contraindications;
+                    if (translation.storageInstructions?.length) herbData.storageInstructions = translation.storageInstructions;
+                    // Expanded fields
+                    if (translation.englishName) herbData.englishName = translation.englishName;
+                    if (translation.family) herbData.family = translation.family;
+                    if (translation.taste?.length) herbData.taste = translation.taste;
+                    if (translation.guna?.length) herbData.guna = translation.guna;
+                    if (translation.energy) herbData.energy = translation.energy;
+                    if (translation.vipaka) herbData.vipaka = translation.vipaka;
+                    if (translation.dosha?.length) herbData.dosha = translation.dosha;
+                    if (translation.dosage) herbData.dosage = translation.dosage;
+                    if (translation.activeCompounds?.length) herbData.activeCompounds = translation.activeCompounds;
+                    if (translation.botanicalName) herbData.botanicalName = translation.botanicalName;
+                    if (translation.sanskritName) herbData.sanskritName = translation.sanskritName;
+                    if (translation.geographicOrigin) herbData.geographicOrigin = translation.geographicOrigin;
+                    if (translation.otherNames?.length) herbData.otherNames = translation.otherNames;
+
                     herbData._translatedLang = lang;
                 }
             }
@@ -157,24 +175,47 @@ export const productController = {
     async update(req: Request, res: Response): Promise<void> {
         try {
             const { herb: herbData, ...productData } = req.body;
+
+            // 1. Get OLD product to know its current name (for finding the linked herb)
+            const oldProduct = await Product.findById(req.params.id);
+            if (!oldProduct) {
+                res.status(404).json({ message: 'Product not found' });
+                return;
+            }
+
+            // 2. Update the Product
             const product = await Product.findByIdAndUpdate(
                 req.params.id,
                 { ...productData },
                 { new: true, runValidators: true }
             );
-            if (!product) {
-                res.status(404).json({ message: 'Product not found' });
-                return;
-            }
-            // Upsert herb data if provided
+
+            // 3. Update/Link the Herb
             if (herbData && Object.keys(herbData).length > 0) {
-                const firstWord = product.name.split(' ')[0];
-                await Herb.findOneAndUpdate(
-                    { $or: [{ name: { $regex: product.name, $options: 'i' } }, { name: { $regex: firstWord, $options: 'i' } }] },
-                    { ...herbData, name: herbData.name || product.name, category: herbData.category || [product.category] },
+                // Find herb by the OLD name first (to support renaming)
+                // If not found by old name, fallback to the new name
+                const searchNames = [oldProduct.name];
+                if (product && product.name !== oldProduct.name) {
+                    searchNames.push(product.name);
+                }
+
+                const herb = await Herb.findOneAndUpdate(
+                    { name: { $in: searchNames.map(n => new RegExp(`^${n}$`, 'i')) } },
+                    {
+                        ...herbData,
+                        name: herbData.name || (product ? product.name : oldProduct.name),
+                        category: herbData.category || (product ? [product.category] : oldProduct.category ? [oldProduct.category] : [])
+                    },
                     { upsert: true, new: true, setDefaultsOnInsert: true }
                 );
+
+                // Ensure Mixed type is saved
+                if (herb && herbData.translations) {
+                    herb.markModified('translations');
+                    await herb.save();
+                }
             }
+
             res.status(200).json({ message: 'Product updated', product });
         } catch (error) {
             console.error('Update product error:', error);

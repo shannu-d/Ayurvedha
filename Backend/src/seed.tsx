@@ -1,6 +1,6 @@
 /**
  * Product Seeder — run with: npx tsx src/seed.tsx
- * Connects to MongoDB and inserts initial Ayurvedh products.
+ * Connects to MongoDB and inserts initial Ayurvedha products.
  * Safe to run multiple times (clears existing products first).
  */
 

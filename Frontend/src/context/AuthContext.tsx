@@ -6,6 +6,9 @@ interface UserData {
   name: string;
   email: string;
   role: "user" | "admin";
+  isVerified?: boolean;
+  avatar?: string;
+  phone?: string;
 }
 
 interface AuthContextType {
@@ -14,6 +17,7 @@ interface AuthContextType {
   isAdmin: boolean;
   loading: boolean;
   login: (email: string, password: string) => Promise<void>;
+  googleLogin: (credential: string) => Promise<void>;
   logout: () => void;
   verifyOtp: (email: string, otp: string) => Promise<void>;
   resendOtp: (email: string, purpose: "registration" | "login" | "password-reset") => Promise<void>;
@@ -56,6 +60,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const login = async (email: string, password: string) => {
     const data = await authApi.login(email, password);
+    saveSession(data.user, data.token);
+  };
+
+  const googleLogin = async (credential: string) => {
+    const data = await authApi.googleSignIn(credential);
     saveSession(data.user, data.token);
   };
 
@@ -104,6 +113,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         isAdmin: user?.role === "admin",
         loading,
         login,
+        googleLogin,
         logout,
         verifyOtp,
         resendOtp,

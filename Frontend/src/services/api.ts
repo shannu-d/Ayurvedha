@@ -47,6 +47,14 @@ export const authApi = {
     });
     return handleResponse<{ token: string; user: any }>(res);
   },
+  googleSignIn: async (credential: string) => {
+    const res = await fetch(`${API_BASE}/auth/google`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ credential }),
+    });
+    return handleResponse<{ token: string; user: any }>(res);
+  },
   getProfile: async () => {
     const res = await fetch(`${API_BASE}/auth/me`, {
       headers: { "Content-Type": "application/json", ...authHeader() },
@@ -68,6 +76,30 @@ export const authApi = {
       body: JSON.stringify({ currentPassword, newPassword }),
     });
     return handleResponse<{ message: string }>(res);
+  },
+  updatePhone: async (phone: string) => {
+    const res = await fetch(`${API_BASE}/auth/phone`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json", ...authHeader() },
+      body: JSON.stringify({ phone }),
+    });
+    return handleResponse<{ message: string; phone: string }>(res);
+  },
+  requestPhoneOtp: async (phone: string) => {
+    const res = await fetch(`${API_BASE}/auth/phone/request-otp`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...authHeader() },
+      body: JSON.stringify({ phone }),
+    });
+    return handleResponse<{ message: string }>(res);
+  },
+  verifyPhoneOtp: async (phone: string, otp: string) => {
+    const res = await fetch(`${API_BASE}/auth/phone/verify-otp`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...authHeader() },
+      body: JSON.stringify({ phone, otp }),
+    });
+    return handleResponse<{ message: string; phone: string }>(res);
   },
   forgotPassword: async (email: string) => {
     const res = await fetch(`${API_BASE}/auth/forgot-password`, {
@@ -92,6 +124,14 @@ export const authApi = {
       body: JSON.stringify({ email, purpose }),
     });
     return handleResponse<{ message: string }>(res);
+  },
+  saveDoshaProfile: async (dosha: string, scores: { Vata: number; Pitta: number; Kapha: number }) => {
+    const res = await fetch(`${API_BASE}/auth/dosha-profile`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json", ...authHeader() },
+      body: JSON.stringify({ dosha, scores }),
+    });
+    return handleResponse<{ message: string; doshaProfile: any }>(res);
   },
 };
 
@@ -245,6 +285,105 @@ export const adminApi = {
   },
   deleteHerb: async (id: string) => {
     const res = await fetch(`${API_BASE}/admin/herbs/${id}`, {
+      method: "DELETE",
+      headers: { ...authHeader() },
+    });
+    return handleResponse<{ message: string }>(res);
+  },
+  autoFillHerb: async (productName: string) => {
+    const res = await fetch(`${API_BASE}/admin/ai/auto-fill`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...authHeader() },
+      body: JSON.stringify({ productName }),
+    });
+    return handleResponse<any>(res);
+  },
+  autoTranslateHerb: async (content: any, targetLangs?: string[]) => {
+    const res = await fetch(`${API_BASE}/admin/ai/translate`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...authHeader() },
+      body: JSON.stringify({ content, targetLangs }),
+    });
+    return handleResponse<any>(res);
+  },
+};
+
+// ─── Symptom API (REAL backend) ────────────────────────────────────────────────
+export const symptomApi = {
+  analyze: async (symptoms: string, language: string) => {
+    const res = await fetch(`${API_BASE}/symptoms/analyze`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...authHeader() },
+      body: JSON.stringify({ symptoms, language }),
+    });
+    return handleResponse<any>(res);
+  },
+  getHistory: async () => {
+    const res = await fetch(`${API_BASE}/symptoms/history`, {
+      headers: { ...authHeader() },
+    });
+    return handleResponse<any>(res);
+  },
+  clearHistory: async () => {
+    const res = await fetch(`${API_BASE}/symptoms/history`, {
+      method: "DELETE",
+      headers: { ...authHeader() },
+    });
+    return handleResponse<any>(res);
+  },
+};
+
+// ─── Payment API (Razorpay + COD) ────────────────────────────────────────────
+export const paymentApi = {
+  createOrder: async (items: any[]) => {
+    const res = await fetch(`${API_BASE}/payments/create-order`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...authHeader() },
+      body: JSON.stringify({ items }),
+    });
+    return handleResponse<{ razorpayOrderId: string; amount: number; currency: string; keyId: string }>(res);
+  },
+  verifyPayment: async (payload: {
+    razorpay_order_id: string;
+    razorpay_payment_id: string;
+    razorpay_signature: string;
+    items: any[];
+    shippingAddress: any;
+  }) => {
+    const res = await fetch(`${API_BASE}/payments/verify`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...authHeader() },
+      body: JSON.stringify(payload),
+    });
+    return handleResponse<{ message: string; order: any }>(res);
+  },
+  createCodOrder: async (items: any[], shippingAddress: any) => {
+    const res = await fetch(`${API_BASE}/payments/cod`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...authHeader() },
+      body: JSON.stringify({ items, shippingAddress }),
+    });
+    return handleResponse<{ message: string; order: any }>(res);
+  },
+};
+
+// ─── Review API (REAL backend) ────────────────────────────────────────────────
+export const reviewApi = {
+  getProductReviews: async (productId: string) => {
+    const res = await fetch(`${API_BASE}/reviews/${productId}`);
+    const data = await handleResponse<{ reviews: any[] }>(res);
+    return data.reviews;
+  },
+  createOrUpdateReview: async (productId: string, rating: number, comment: string) => {
+    const res = await fetch(`${API_BASE}/reviews/${productId}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...authHeader() },
+      body: JSON.stringify({ rating, comment }),
+    });
+    return handleResponse<{ message: string; review: any }>(res);
+  },
+  deleteReview: async (reviewId: string) => {
+    const res = await fetch(`${API_BASE}/reviews/${reviewId}`, {
       method: "DELETE",
       headers: { ...authHeader() },
     });

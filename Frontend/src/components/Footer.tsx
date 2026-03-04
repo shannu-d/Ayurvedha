@@ -9,7 +9,7 @@ const Footer = () => {
       <div className="container-main py-16">
         <div className="grid grid-cols-1 md:grid-cols-4 gap-10">
           <div>
-            <h3 className="font-serif text-xl font-bold mb-4">Ayurvedh</h3>
+            <h3 className="font-serif text-xl font-bold mb-4">Ayurvedha</h3>
             <p className="text-sm text-muted-foreground leading-relaxed">
               {t("footerTagline")}
             </p>

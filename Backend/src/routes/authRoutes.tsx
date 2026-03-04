@@ -12,6 +12,9 @@ router.post('/verify-registration', validateRequest(['email', 'otp']), authContr
 // Login with password
 router.post('/login', validateRequest(['email', 'password']), authController.login);
 
+// Google Sign-In
+router.post('/google', validateRequest(['credential']), authController.googleSignIn);
+
 // Login with OTP (passwordless)
 router.post('/login-otp', validateRequest(['email']), authController.requestLoginOtp);
 router.post('/verify-login-otp', validateRequest(['email', 'otp']), authController.verifyLoginOtp);
@@ -27,6 +30,12 @@ router.post('/resend-otp', validateRequest(['email', 'purpose']), authController
 router.get('/me', authMiddleware, authController.getMe);
 router.patch('/profile', authMiddleware, authController.updateProfile);
 router.patch('/change-password', authMiddleware, authController.changePassword);
+router.patch('/dosha-profile', authMiddleware, authController.saveDoshaProfile);
+
+// Phone & OTP Verification Profile routes
+router.patch('/phone', authMiddleware, authController.updatePhone);
+router.post('/phone/request-otp', authMiddleware, authController.requestPhoneOtp);
+router.post('/phone/verify-otp', authMiddleware, authController.verifyPhoneOtp);
 
 export default router;
 

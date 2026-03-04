@@ -56,6 +56,19 @@ export interface IHerb extends Document {
             uses?: string[];
             indications?: string[];
             healthBenefitGroups?: { groupName: string; detail: string }[];
+            precautions?: string[];
+            contraindications?: string[];
+            storageInstructions?: string[];
+            // Expanded fields
+            englishName?: string;
+            family?: string;
+            taste?: string[];
+            guna?: string[];
+            energy?: string;
+            vipaka?: string;
+            dosha?: string[];
+            dosage?: string;
+            activeCompounds?: string[];
         };
     };
     createdAt: Date;

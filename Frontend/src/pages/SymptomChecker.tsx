@@ -6,6 +6,8 @@ import { useCart } from "@/context/CartContext";
 import { useAuth } from "@/context/AuthContext";
 import { toast } from "sonner";
 import { useTranslation } from "react-i18next";
+import { symptomApi } from "@/services/api";
+import { Clock, Trash2, History } from "lucide-react";
 
 const API_BASE = "http://localhost:5000/api";
 
@@ -40,6 +42,33 @@ export default function SymptomChecker() {
     const { user } = useAuth();
     const navigate = useNavigate();
     const { i18n } = useTranslation();
+    const [history, setHistory] = useState<any[]>([]);
+
+    // Fetch history on mount if user is logged in
+    useEffect(() => {
+        if (user) {
+            fetchHistory();
+        }
+    }, [user]);
+
+    const fetchHistory = async () => {
+        try {
+            const res = await symptomApi.getHistory();
+            setHistory(res.history || []);
+        } catch (error) {
+            console.error("Failed to load history", error);
+        }
+    };
+
+    const clearHistory = async () => {
+        try {
+            await symptomApi.clearHistory();
+            setHistory([]);
+            toast.success("History cleared");
+        } catch (error) {
+            toast.error("Failed to clear history");
+        }
+    };
 
     // ── Voice input setup (Web Speech API) ────────────────────────────────────
     useEffect(() => {
@@ -72,15 +101,10 @@ export default function SymptomChecker() {
         setLoading(true);
         setResult(null);
         try {
-            const res = await fetch(`${API_BASE}/symptoms/analyze`, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ symptoms: query, language: i18n.language }),
-            });
-            const data = await res.json();
-            if (!res.ok) throw new Error(data.message);
+            const data = await symptomApi.analyze(query, i18n.language);
             setResult(data);
             setExpandedIdx(0);
+            if (user) fetchHistory(); // refresh history to show new search
         } catch (err: any) {
             toast.error(err.message || "Analysis failed. Please try again.");
         }
@@ -125,17 +149,45 @@ export default function SymptomChecker() {
                             onKeyDown={e => { if (e.key === "Enter" && e.ctrlKey) analyze(); }}
                             rows={3}
                             placeholder="e.g. 'stress and anxiety, unable to sleep' or type in Telugu/Hindi..."
-                            className="w-full px-4 py-3 pr-14 text-sm border border-border rounded-lg bg-background focus:outline-none focus:ring-2 focus:ring-green-500 resize-none"
+                            disabled={listening}
+                            className={`w-full px-4 py-3 pr-14 text-sm border border-border rounded-lg bg-background focus:outline-none resize-none transition-colors ${listening ? 'border-red-300 ring-2 ring-red-100 bg-red-50/10 opacity-70 cursor-not-allowed' : 'focus:ring-2 focus:ring-green-500'}`}
                         />
+
+                        {/* Animated Recording Overlay */}
+                        <AnimatePresence>
+                            {listening && (
+                                <motion.div
+                                    initial={{ opacity: 0 }}
+                                    animate={{ opacity: 1 }}
+                                    exit={{ opacity: 0 }}
+                                    className="absolute inset-0 right-14 flex items-center justify-center rounded-l-lg bg-background/80 backdrop-blur-[1px] pt-1"
+                                >
+                                    <div className="flex items-center gap-3">
+                                        <div className="flex items-center gap-1">
+                                            {[...Array(5)].map((_, i) => (
+                                                <motion.div
+                                                    key={i}
+                                                    animate={{ height: ["8px", "24px", "8px"] }}
+                                                    transition={{ repeat: Infinity, duration: 1, delay: i * 0.15 }}
+                                                    className="w-1.5 bg-red-500 rounded-full"
+                                                />
+                                            ))}
+                                        </div>
+                                        <span className="text-sm font-medium text-red-600 animate-pulse">Listening...</span>
+                                    </div>
+                                </motion.div>
+                            )}
+                        </AnimatePresence>
+
                         <button
                             onClick={toggleVoice}
                             title={listening ? "Stop listening" : "Speak your symptoms"}
-                            className={`absolute right-3 top-3 p-2 rounded-full transition-all ${listening
-                                ? "bg-red-100 text-red-600 animate-pulse"
+                            className={`absolute right-3 top-3 p-2.5 rounded-full transition-all duration-300 z-10 ${listening
+                                ? "bg-red-500 text-white shadow-lg shadow-red-500/30 scale-110"
                                 : "bg-green-100 text-green-700 hover:bg-green-200"
                                 }`}
                         >
-                            {listening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+                            {listening ? <MicOff className="h-4 w-4 animate-pulse" /> : <Mic className="h-4 w-4" />}
                         </button>
                     </div>
 
@@ -285,8 +337,21 @@ export default function SymptomChecker() {
                                                                     </div>
                                                                 )}
 
-                                                                {/* Dosage */}
-                                                                {r.herb.dosage && (
+                                                                {/* Dosage Forms (Structured) */}
+                                                                {r.herb.dosageForms?.length > 0 && (
+                                                                    <div className="bg-secondary/50 rounded-lg p-3">
+                                                                        <p className="text-xs font-semibold text-foreground mb-2 uppercase tracking-wide">Dosage Forms</p>
+                                                                        <div className="space-y-2">
+                                                                            {r.herb.dosageForms.map((df: any, i: number) => (
+                                                                                <div key={i} className="flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-2 text-sm">
+                                                                                    <span className="font-medium min-w-[80px] text-green-800">{df.form}:</span>
+                                                                                    <span className="text-muted-foreground">{df.amount}</span>
+                                                                                </div>
+                                                                            ))}
+                                                                        </div>
+                                                                    </div>
+                                                                )}
+                                                                {r.herb.dosage && !r.herb.dosageForms?.length && (
                                                                     <div className="bg-secondary/50 rounded-lg px-3 py-2 text-sm">
                                                                         <span className="font-medium">Typical Dosage: </span>
                                                                         <span className="text-muted-foreground">{r.herb.dosage}</span>
@@ -305,16 +370,28 @@ export default function SymptomChecker() {
                                                                     </div>
                                                                 )}
 
-                                                                {/* PubMed Links (Layer 3) */}
-                                                                {r.herb.pubmedLinks?.length > 0 && (
+                                                                {/* PubMed Links (Layer 3 - Real Research) */}
+                                                                {(r.herb.pubmedArticles?.length > 0 || r.herb.pubmedLinks?.length > 0) && (
                                                                     <div>
-                                                                        <p className="text-xs font-semibold text-blue-700 mb-1.5 uppercase tracking-wide">📄 Research References</p>
-                                                                        {r.herb.pubmedLinks.map((link: string, i: number) => (
-                                                                            <a key={i} href={link} target="_blank" rel="noopener noreferrer"
-                                                                                className="flex items-center gap-1 text-xs text-blue-600 hover:underline">
-                                                                                <ExternalLink className="h-3 w-3" /> PubMed Reference {i + 1}
-                                                                            </a>
-                                                                        ))}
+                                                                        <p className="text-xs font-semibold text-blue-700 mb-1.5 uppercase tracking-wide">📄 Verified Research</p>
+                                                                        <div className="space-y-1">
+                                                                            {r.herb.pubmedArticles?.length > 0
+                                                                                ? r.herb.pubmedArticles.map((article: any, i: number) => (
+                                                                                    <a key={i} href={article.url} target="_blank" rel="noopener noreferrer"
+                                                                                        className="flex items-start gap-1.5 text-xs text-blue-600 hover:text-blue-800 hover:underline group">
+                                                                                        <ExternalLink className="h-3 w-3 mt-0.5 flex-shrink-0 group-hover:scale-110 transition-transform" />
+                                                                                        <span className="line-clamp-2">{article.title}</span>
+                                                                                        {article.pubYear && <span className="text-muted-foreground whitespace-nowrap">({article.pubYear})</span>}
+                                                                                    </a>
+                                                                                ))
+                                                                                : r.herb.pubmedLinks.map((link: string, i: number) => (
+                                                                                    <a key={i} href={link} target="_blank" rel="noopener noreferrer"
+                                                                                        className="flex items-center gap-1 text-xs text-blue-600 hover:underline">
+                                                                                        <ExternalLink className="h-3 w-3" /> PubMed Reference {i + 1}
+                                                                                    </a>
+                                                                                ))
+                                                                            }
+                                                                        </div>
                                                                     </div>
                                                                 )}
 
@@ -340,7 +417,7 @@ export default function SymptomChecker() {
                                                                             </div>
                                                                         </div>
                                                                         <div className="flex gap-2">
-                                                                            <Link to={`/products`} className="text-xs px-3 py-1.5 border border-border rounded-lg hover:bg-secondary transition-colors">
+                                                                            <Link to={`/products/${r.product._id}`} className="text-xs px-3 py-1.5 border border-border rounded-lg hover:bg-secondary transition-colors">
                                                                                 View
                                                                             </Link>
                                                                             {r.product.inStock && (
@@ -377,6 +454,46 @@ export default function SymptomChecker() {
                         </motion.div>
                     )}
                 </AnimatePresence>
+
+                {/* History Panel */}
+                {user && history.length > 0 && (
+                    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="mt-12 border-t border-border pt-8">
+                        <div className="flex items-center justify-between mb-4">
+                            <h3 className="font-serif text-xl font-bold flex items-center gap-2">
+                                <History className="h-5 w-5 text-muted-foreground" /> Your Past Analyses
+                            </h3>
+                            <button onClick={clearHistory} className="text-xs text-red-600 hover:text-red-700 flex items-center gap-1">
+                                <Trash2 className="h-3 w-3" /> Clear History
+                            </button>
+                        </div>
+                        <div className="grid gap-3 sm:grid-cols-2">
+                            {history.map((h: any) => {
+                                const localDosha = DOSHA_INFO[h.dosha] || DOSHA_INFO.Unknown;
+                                return (
+                                    <div key={h._id} className="border border-border bg-background rounded-xl p-4 hover:shadow-sm transition-shadow cursor-pointer"
+                                        onClick={() => { setInput(h.query); analyze(h.query); }}>
+                                        <div className="flex justify-between items-start mb-2">
+                                            <p className="text-sm font-medium line-clamp-2 pr-2">"{h.query}"</p>
+                                            <span className={`text-xs px-2 py-0.5 rounded-full whitespace-nowrap ${localDosha.bg} ${localDosha.color} border border-transparent`}>
+                                                {localDosha.emoji} {h.dosha}
+                                            </span>
+                                        </div>
+                                        <div className="flex items-center justify-between mt-auto pt-2">
+                                            <div className="text-xs text-muted-foreground flex items-center gap-1.5 line-clamp-1">
+                                                <Leaf className="h-3 w-3 text-green-600" />
+                                                {h.topHerbs?.slice(0, 3).join(", ") || "No herbs found"}
+                                            </div>
+                                            <div className="text-[10px] text-muted-foreground flex items-center gap-1 tracking-wider whitespace-nowrap">
+                                                <Clock className="h-3 w-3" />
+                                                {new Date(h.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
+                                            </div>
+                                        </div>
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    </motion.div>
+                )}
             </div>
         </div>
     );

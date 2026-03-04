@@ -23,6 +23,10 @@ export interface IOrder extends Document {
     shippingAddress: IShippingAddress;
     total: number;
     status: 'Processing' | 'Shipped' | 'Delivered' | 'Cancelled';
+    paymentMethod: 'razorpay' | 'cod';
+    paymentStatus: 'Pending' | 'Paid' | 'Failed';
+    razorpayOrderId?: string;
+    razorpayPaymentId?: string;
     createdAt: Date;
     updatedAt: Date;
 }
@@ -60,6 +64,10 @@ const orderSchema = new Schema<IOrder>(
             enum: ['Processing', 'Shipped', 'Delivered', 'Cancelled'],
             default: 'Processing',
         },
+        paymentMethod: { type: String, enum: ['razorpay', 'cod'], default: 'cod' },
+        paymentStatus: { type: String, enum: ['Pending', 'Paid', 'Failed'], default: 'Pending' },
+        razorpayOrderId: { type: String },
+        razorpayPaymentId: { type: String },
     },
     { timestamps: true }
 );

@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
-import { orderApi } from "@/services/api";
+import { orderApi, authApi } from "@/services/api";
 import { Order } from "@/services/mockData";
-import { LogOut, User, Lock, Save } from "lucide-react";
+import { LogOut, User, Lock, Save, Phone } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { useTranslation } from "react-i18next";
@@ -17,11 +17,18 @@ const Profile = () => {
   const [newPassword, setNewPassword] = useState("");
   const [changingPassword, setChangingPassword] = useState(false);
 
+  const [phone, setPhone] = useState(user?.phone || "");
+  const [otp, setOtp] = useState("");
+  const [phoneStep, setPhoneStep] = useState<"enter-phone" | "enter-otp">("enter-phone");
+  const [savingPhone, setSavingPhone] = useState(false);
+
   const navigate = useNavigate();
   const { t } = useTranslation();
 
   useEffect(() => {
-    orderApi.getMyOrders().then(setOrders);
+    orderApi.getMyOrders()
+      .then(setOrders)
+      .catch(() => { /* user may not be logged in or orders fetch failed silently */ });
   }, []);
 
   const handleLogout = () => {
@@ -53,6 +60,42 @@ const Profile = () => {
       toast.error(err?.message || "Failed to change password");
     }
     setChangingPassword(false);
+  };
+
+  const handleRequestPhoneOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!phone) {
+      toast.error("Please enter a valid phone number");
+      return;
+    }
+    setSavingPhone(true);
+    try {
+      await authApi.requestPhoneOtp(phone.trim());
+      toast.success("OTP sent! Please check your messages.");
+      setPhoneStep("enter-otp");
+    } catch (err: any) {
+      toast.error(err?.message || "Failed to send OTP");
+    }
+    setSavingPhone(false);
+  };
+
+  const handleVerifyPhoneOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (otp.length !== 6) {
+      toast.error("Please enter a 6-digit OTP");
+      return;
+    }
+    setSavingPhone(true);
+    try {
+      const { phone: savedPhone } = await authApi.verifyPhoneOtp(phone.trim(), otp);
+      toast.success("📞 Phone number verified and saved!");
+      setPhone(savedPhone);
+      setPhoneStep("enter-phone");
+      setOtp("");
+    } catch (err: any) {
+      toast.error(err?.message || "Invalid or expired OTP");
+    }
+    setSavingPhone(false);
   };
 
   return (
@@ -140,6 +183,67 @@ const Profile = () => {
               {changingPassword ? t("updating") : t("updatePassword")}
             </button>
           </form>
+
+          {/* Phone Number (OTP Flow) */}
+          <div className="border border-border rounded-sm p-6 space-y-3">
+            <div className="flex items-center gap-2 mb-1">
+              <Phone className="h-4 w-4 text-muted-foreground" />
+              <h3 className="font-semibold text-sm">Phone Number</h3>
+            </div>
+            <p className="text-xs text-muted-foreground leading-relaxed">
+              Used for order confirmation calls 📞. We will send an SMS to verify.
+            </p>
+
+            {phoneStep === "enter-phone" ? (
+              <form onSubmit={handleRequestPhoneOtp} className="space-y-3">
+                <input
+                  type="tel"
+                  required
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  className="w-full px-3 py-2 text-sm border border-border rounded-sm bg-background focus:outline-none focus:ring-1 focus:ring-ring"
+                  placeholder="e.g. 9876543210"
+                />
+                <button
+                  type="submit"
+                  disabled={savingPhone || !phone || phone === user?.phone}
+                  className="w-full flex items-center justify-center gap-2 bg-foreground text-background py-2.5 rounded-sm text-sm font-medium hover:opacity-90 transition-opacity disabled:opacity-50"
+                >
+                  {savingPhone ? "Sending SMS..." : phone === user?.phone ? "Current Number" : "Verify Number"}
+                </button>
+              </form>
+            ) : (
+              <form onSubmit={handleVerifyPhoneOtp} className="space-y-3">
+                <p className="text-xs font-medium text-brand-dark mb-2">Code sent to: {phone}</p>
+                <input
+                  type="text"
+                  required
+                  maxLength={6}
+                  value={otp}
+                  onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))}
+                  className="w-full px-3 py-2 text-sm border border-border rounded-sm bg-background focus:outline-none focus:ring-1 focus:ring-ring text-center tracking-[0.5em] font-mono"
+                  placeholder="------"
+                />
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setPhoneStep("enter-phone")}
+                    className="w-1/3 flex items-center justify-center gap-2 border border-border text-foreground py-2.5 rounded-sm text-sm font-medium hover:bg-secondary transition-colors"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={savingPhone || otp.length !== 6}
+                    className="w-2/3 flex items-center justify-center gap-2 bg-foreground text-background py-2.5 rounded-sm text-sm font-medium hover:opacity-90 transition-opacity disabled:opacity-50"
+                  >
+                    <Save className="h-3.5 w-3.5" />
+                    {savingPhone ? "Verifying..." : "Confirm & Save"}
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
         </div>
 
         {/* Order History */}
@@ -164,9 +268,9 @@ const Profile = () => {
                     </span>
                   </div>
                   <div className="flex items-center gap-3">
-                    {order.items.map((item) => (
-                      <div key={item.product._id} className="h-12 w-12 rounded-sm overflow-hidden bg-secondary">
-                        <img src={item.product.image} alt="" className="h-full w-full object-cover" />
+                    {order.items.map((item: any, idx: number) => (
+                      <div key={item.productId || idx} className="h-12 w-12 rounded-sm overflow-hidden bg-secondary">
+                        {item.image && <img src={item.image} alt={item.name || ""} className="h-full w-full object-cover" />}
                       </div>
                     ))}
                     <span className="ml-auto text-sm font-semibold">₹{order.total}</span>

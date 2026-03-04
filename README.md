@@ -1,6 +1,6 @@
-# Ayurvedh — Ancient Wisdom, Modern Science
+# Ayurvedha — Ancient Wisdom, Modern Science
 
-Ayurvedh is a comprehensive platform designed to bridge the gap between traditional Ayurvedic wisdom and modern e-commerce. It features a sophisticated **Herb Encyclopedia** and a robust e-commerce engine for Ayurvedic products.
+Ayurvedha is a comprehensive platform designed to bridge the gap between traditional Ayurvedic wisdom and modern e-commerce. It features a sophisticated **Herb Encyclopedia** and a robust e-commerce engine for Ayurvedic products.
 
 ## 🌟 Key Features
 
@@ -54,4 +54,4 @@ Ayurvedh is a comprehensive platform designed to bridge the gap between traditio
 The project is optimized for deployment on **Vercel** (Frontend) and **Render** (Backend). Refer to the `deployment_guide.md` in the brain artifacts for detailed steps.
 
 ---
-Built with ❤️ by the Ayurvedh Team.
+Built with ❤️ by the Ayurvedha Team.

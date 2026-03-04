@@ -85,6 +85,27 @@ export const userService = {
   },
 
   /**
+   * Save Dosha profile for a user after quiz completion
+   */
+  async saveDoshaProfile(
+    id: string,
+    dosha: string,
+    scores: { Vata: number; Pitta: number; Kapha: number }
+  ): Promise<IUser | null> {
+    return User.findByIdAndUpdate(
+      id,
+      {
+        doshaProfile: {
+          dosha,
+          scores,
+          completedAt: new Date(),
+        },
+      },
+      { new: true }
+    );
+  },
+
+  /**
    * Get all users (admin)
    */
   async getAllUsers(): Promise<IUser[]> {

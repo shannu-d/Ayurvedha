@@ -3,7 +3,7 @@ import mongoose, { Document, Schema } from 'mongoose';
 export interface IOtp extends Document {
   email: string;
   otp: string;
-  purpose: 'registration' | 'login' | 'password-reset';
+  purpose: 'registration' | 'login' | 'password-reset' | 'phone-verification';
   expiresAt: Date;
   createdAt: Date;
 }
@@ -22,7 +22,7 @@ const otpSchema = new Schema<IOtp>(
     },
     purpose: {
       type: String,
-      enum: ['registration', 'login', 'password-reset'],
+      enum: ['registration', 'login', 'password-reset', 'phone-verification'],
       required: true,
     },
     expiresAt: {
