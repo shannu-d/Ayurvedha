@@ -54,4 +54,4 @@ Ayurvedha is a comprehensive platform designed to bridge the gap between traditi
 The project is optimized for deployment on **Vercel** (Frontend) and **Render** (Backend). Refer to the `deployment_guide.md` in the brain artifacts for detailed steps.
 
 ---
-Built with ❤️ by the Ayurvedha Team.
+Built by team - VISION CREW.
