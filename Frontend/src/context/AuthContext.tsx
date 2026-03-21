@@ -9,6 +9,11 @@ interface UserData {
   isVerified?: boolean;
   avatar?: string;
   phone?: string;
+  doshaProfile?: {
+    dosha: string;
+    scores: Record<string, number>;
+    completedAt?: string;
+  };
 }
 
 interface AuthContextType {
@@ -51,6 +56,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       name: userData.name,
       email: userData.email,
       role: userData.role || "user",
+      doshaProfile: userData.doshaProfile,
     };
     setUser(normalized);
     setToken(jwtToken);

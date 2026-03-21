@@ -4,6 +4,10 @@ import bcrypt from 'bcryptjs';
 export interface IDoshaProfile {
   dosha: 'Vata' | 'Pitta' | 'Kapha' | 'Vata-Pitta' | 'Pitta-Kapha' | 'Vata-Kapha' | 'Tridoshic';
   scores: { Vata: number; Pitta: number; Kapha: number };
+  confidence?: number;
+  answeredCount?: number;
+  questionPath?: string[];
+  version?: string;
   completedAt: Date;
 }
 
@@ -18,6 +22,7 @@ export interface IUser extends Document {
   isVerified: boolean;
   role: 'user' | 'admin';
   doshaProfile?: IDoshaProfile;
+  doshaQuizHistory?: IDoshaProfile[];
   createdAt: Date;
   updatedAt: Date;
   comparePassword(candidatePassword: string): Promise<boolean>;
@@ -72,7 +77,29 @@ const userSchema = new Schema<IUser>(
         Pitta: { type: Number, default: 0 },
         Kapha: { type: Number, default: 0 },
       },
+      confidence: { type: Number, default: null },
+      answeredCount: { type: Number, default: null },
+      questionPath: { type: [String], default: [] },
+      version: { type: String, default: null },
       completedAt: { type: Date },
+    },
+    doshaQuizHistory: {
+      type: [
+        {
+          dosha: { type: String, default: null },
+          scores: {
+            Vata: { type: Number, default: 0 },
+            Pitta: { type: Number, default: 0 },
+            Kapha: { type: Number, default: 0 },
+          },
+          confidence: { type: Number, default: null },
+          answeredCount: { type: Number, default: null },
+          questionPath: { type: [String], default: [] },
+          version: { type: String, default: null },
+          completedAt: { type: Date },
+        },
+      ],
+      default: [],
     },
   },
   {

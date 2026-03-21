@@ -43,7 +43,7 @@ const Register = () => {
     setLoading(true);
     try {
       await verifyOtp(email, otp);
-      toast.success("Email verified! Welcome to Ayurvedha 🌿");
+      toast.success("Email verified! Welcome to Ayurvedh 🌿");
       navigate("/");
     } catch (err: any) {
       toast.error(err.message || "Invalid or expired OTP");
@@ -132,7 +132,7 @@ const Register = () => {
                   if (!credentialResponse.credential) return;
                   try {
                     await googleLogin(credentialResponse.credential);
-                    toast.success("Welcome to Ayurvedha 🌿");
+                    toast.success("Welcome to Ayurvedh 🌿");
                     navigate("/");
                   } catch (err: any) {
                     toast.error(err?.message || "Google registration failed.");

@@ -1,0 +1,72 @@
+# Dosha Personalization in Symptom Checker
+
+In Ayurvedh, your body is governed by three fundamental energies or "Doshas": **Vata** (Movement), **Pitta** (Transformation), and **Kapha** (Structure). 
+
+Your inherent, balanced dosha state is called your **Prakriti** (your natural body type). When you experience symptoms, it is often due to a **Vikriti** (a temporary imbalance of those doshas). By combining your base Prakriti with your current symptoms, our engine provides deeply personalized Ayurvedic analysis.
+
+Here is the exact architecture of how the Dosha Quiz and Symptom Checker modules communicate and work together within the engine:
+
+---
+
+## 1. Establishing the Baseline: The Dosha Quiz
+1. **User Input:** The user answers 12 lifestyle and physical trait questions in [DoshaQuiz.tsx](file:///c:/projects/Ayurvedh/Frontend/src/pages/DoshaQuiz.tsx).
+2. **Scoring:** The frontend tallies the points for Vata, Pitta, and Kapha.
+3. **Saving the Profile:** The result (e.g., "Pitta") is saved to the database via `authApi.saveDoshaProfile`, linking the user's account to their proven body type.
+4. **Local Context:** The result is instantly stored in the browser's `localStorage` and React Context for immediate use across the app.
+
+---
+
+## 2. Symptom Checker: Context-Aware Intelligence
+When the user subsequently visits the [SymptomChecker.tsx](file:///c:/projects/Ayurvedh/Frontend/src/pages/SymptomChecker.tsx) page, the engine automatically detects their saved Dosha profile.
+
+### A. Frontend Preparation
+1. **Dosha Awareness:** The [SymptomChecker.tsx](file:///c:/projects/Ayurvedh/Frontend/src/pages/SymptomChecker.tsx) extracts `user.doshaProfile.dosha` (e.g., "Pitta").
+2. **Analysis Request:** When the user types symptoms (e.g., "Acne and heartburn"), the frontend sends a `POST` request to the backend using `symptomApi.analyze()`. Crucially, it passes **both** the symptoms text **and** their `userDosha` as parameters.
+
+### B. Backend Engine ([symptomController.tsx](file:///C:/projects/Ayurvedh/Backend/src/controllers/symptomController.tsx))
+The Node.js backend receives the `{ symptoms: "Acne...", userDosha: "Pitta" }` payload. It performs the following intelligent steps:
+
+#### Step 1: Symptom Mapping
+The engine maps raw text to known Ayurvedic symptoms and deduces the current *vitiation* (the dosha that is currently causing the problem). E.g., "Acne" maps to a Pitta imbalance.
+
+#### Step 2: Algorithmic Herb Scoring Boost
+The backend queries the MongoDB database for all herbs. Each herb is algorithmically scored against the symptoms. 
+**The Personalization Magic:** The engine checks the `userDosha` parameter. If an herb is known to balance the user's specific *Prakriti* (base body type), that herb receives a **+2 score boost**.
+* *Result:* If two herbs are equally good for acne, the one that *also* suits the user's fundamental Pitta body type will rank higher and be recommended first.
+
+#### Step 3: Context-Injected AI Explanation
+Finally, the backend passes the symptoms and the top recommended herbs to the Groq LLM (Llama 3) to generate a human-readable explanation.
+**The Prompt Injection:** The backend dynamically modifies the prompt sent to the AI:
+> `User symptoms: "Acne and heartburn"`
+> `User's Ayurvedic body type (Prakriti): Pitta — factor this into your recommendations and personalize the lifestyle advice considering this body type.`
+
+The AI uses this context to generate a deeply personalized 2-3 paragraph response, explaining not just how to fix the symptom, but how it relates specifically to *their* body type, providing custom lifestyle and correct diet advice.
+
+---
+
+## Summary of Data Flow
+```mermaid
+sequenceDiagram
+    participant User
+    participant DoshaQuiz
+    participant AuthAPI
+    participant SymptomChecker
+    participant SymptomEngine
+    participant Database(Herbs)
+    participant GroqLLM
+
+    User->>DoshaQuiz: Completes 12 Questions
+    DoshaQuiz->>AuthAPI: Saves Profile (e.g. "Vata")
+    
+    User->>SymptomChecker: Types "Unable to sleep"
+    SymptomChecker->>SymptomEngine: POST /analyze {symptoms: "Unable to sleep", userDosha: "Vata"}
+    
+    SymptomEngine->>Database(Herbs): Fetch Herbs
+    SymptomEngine->>SymptomEngine: Score Herbs (+Boost for Vata-balancing herbs)
+    
+    SymptomEngine->>GroqLLM: Prompt: Explain insomnia for a Vata body type
+    GroqLLM-->>SymptomEngine: Generates Personalized Explanation
+    
+    SymptomEngine-->>SymptomChecker: Returns Top Herbs & AI Explanation
+    SymptomChecker-->>User: Displays customized Vata-aware recommendations
+```

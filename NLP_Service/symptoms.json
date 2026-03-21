@@ -1,0 +1,187 @@
+{
+    "stress": {
+        "vata": 3,
+        "pitta": 1,
+        "kapha": 0
+    },
+    "anxiety": {
+        "vata": 3,
+        "pitta": 1,
+        "kapha": 0
+    },
+    "insomnia": {
+        "vata": 3,
+        "pitta": 1,
+        "kapha": 0
+    },
+    "memory": {
+        "vata": 3,
+        "pitta": 0,
+        "kapha": 0
+    },
+    "depression": {
+        "vata": 0,
+        "pitta": 0,
+        "kapha": 3
+    },
+    "cough": {
+        "vata": 1,
+        "pitta": 0,
+        "kapha": 3
+    },
+    "cold": {
+        "vata": 1,
+        "pitta": 0,
+        "kapha": 3
+    },
+    "immunity": {
+        "vata": 0,
+        "pitta": 0,
+        "kapha": 3
+    },
+    "asthma": {
+        "vata": 1,
+        "pitta": 0,
+        "kapha": 3
+    },
+    "fever": {
+        "vata": 0,
+        "pitta": 3,
+        "kapha": 0
+    },
+    "digestion": {
+        "vata": 0,
+        "pitta": 0,
+        "kapha": 3
+    },
+    "constipation": {
+        "vata": 3,
+        "pitta": 0,
+        "kapha": 0
+    },
+    "acidity": {
+        "vata": 0,
+        "pitta": 3,
+        "kapha": 0
+    },
+    "bloating": {
+        "vata": 3,
+        "pitta": 0,
+        "kapha": 0
+    },
+    "liver": {
+        "vata": 0,
+        "pitta": 3,
+        "kapha": 0
+    },
+    "diabetes": {
+        "vata": 0,
+        "pitta": 0,
+        "kapha": 3
+    },
+    "cholesterol": {
+        "vata": 0,
+        "pitta": 0,
+        "kapha": 3
+    },
+    "weight gain": {
+        "vata": 0,
+        "pitta": 0,
+        "kapha": 3
+    },
+    "weight loss": {
+        "vata": 3,
+        "pitta": 0,
+        "kapha": 0
+    },
+    "headache": {
+        "vata": 1,
+        "pitta": 3,
+        "kapha": 0
+    },
+    "inflammation": {
+        "vata": 0,
+        "pitta": 3,
+        "kapha": 0
+    },
+    "joint pain": {
+        "vata": 3,
+        "pitta": 1,
+        "kapha": 0
+    },
+    "muscle": {
+        "vata": 3,
+        "pitta": 0,
+        "kapha": 0
+    },
+    "acne": {
+        "vata": 0,
+        "pitta": 3,
+        "kapha": 0
+    },
+    "eczema": {
+        "vata": 0,
+        "pitta": 3,
+        "kapha": 0
+    },
+    "hair loss": {
+        "vata": 0,
+        "pitta": 3,
+        "kapha": 0
+    },
+    "dandruff": {
+        "vata": 0,
+        "pitta": 0,
+        "kapha": 3
+    },
+    "hormones": {
+        "vata": 0,
+        "pitta": 3,
+        "kapha": 0
+    },
+    "pcos": {
+        "vata": 0,
+        "pitta": 0,
+        "kapha": 3
+    },
+    "menopause": {
+        "vata": 1,
+        "pitta": 3,
+        "kapha": 0
+    },
+    "vitality": {
+        "vata": 3,
+        "pitta": 0,
+        "kapha": 0
+    },
+    "fatigue": {
+        "vata": 3,
+        "pitta": 0,
+        "kapha": 0
+    },
+    "kidney": {
+        "vata": 0,
+        "pitta": 3,
+        "kapha": 0
+    },
+    "uti": {
+        "vata": 0,
+        "pitta": 3,
+        "kapha": 0
+    },
+    "eye": {
+        "vata": 0,
+        "pitta": 3,
+        "kapha": 0
+    },
+    "dental": {
+        "vata": 0,
+        "pitta": 0,
+        "kapha": 3
+    },
+    "back pain": {
+        "vata": 3,
+        "pitta": 0,
+        "kapha": 0
+    }
+}

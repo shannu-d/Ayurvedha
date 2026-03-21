@@ -7,3 +7,6 @@ Backend/.env
 Frontend/.env
 .DS_Store
 Thumbs.db
+
+NLP_Service/venv/
+NLP_Service/__pycache__/

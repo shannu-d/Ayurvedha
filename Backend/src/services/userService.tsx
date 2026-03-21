@@ -90,19 +90,48 @@ export const userService = {
   async saveDoshaProfile(
     id: string,
     dosha: string,
-    scores: { Vata: number; Pitta: number; Kapha: number }
+    scores: { Vata: number; Pitta: number; Kapha: number },
+    quizMeta?: {
+      confidence?: number;
+      answeredCount?: number;
+      questionPath?: string[];
+      version?: string;
+    }
   ): Promise<IUser | null> {
+    const completedAt = new Date();
+    const payload = {
+      dosha,
+      scores,
+      confidence: quizMeta?.confidence,
+      answeredCount: quizMeta?.answeredCount,
+      questionPath: quizMeta?.questionPath || [],
+      version: quizMeta?.version,
+      completedAt,
+    };
+
     return User.findByIdAndUpdate(
       id,
       {
-        doshaProfile: {
-          dosha,
-          scores,
-          completedAt: new Date(),
+        $set: {
+          doshaProfile: payload,
+        },
+        $push: {
+          doshaQuizHistory: {
+            $each: [payload],
+            $position: 0,
+            $slice: 30,
+          },
         },
       },
       { new: true }
     );
+  },
+
+  /**
+   * Get quiz history for a user
+   */
+  async getDoshaQuizHistory(id: string): Promise<IUser | null> {
+    return User.findById(id).select('doshaQuizHistory doshaProfile');
   },
 
   /**

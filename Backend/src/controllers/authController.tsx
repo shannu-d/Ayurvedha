@@ -484,14 +484,14 @@ export const authController = {
   async saveDoshaProfile(req: Request, res: Response): Promise<void> {
     try {
       const userId = (req as any).user?.id;
-      const { dosha, scores } = req.body;
+      const { dosha, scores, quizMeta } = req.body;
 
       if (!dosha || !scores) {
         res.status(400).json({ message: 'Dosha and scores are required' });
         return;
       }
 
-      const user = await userService.saveDoshaProfile(userId, dosha, scores);
+      const user = await userService.saveDoshaProfile(userId, dosha, scores, quizMeta);
       if (!user) {
         res.status(404).json({ message: 'User not found' });
         return;
@@ -504,6 +504,34 @@ export const authController = {
     } catch (error) {
       console.error('Save dosha profile error:', error);
       res.status(500).json({ message: 'Failed to save Dosha profile' });
+    }
+  },
+
+  /**
+   * GET /auth/dosha-history
+   * Get logged-in user's dosha quiz history
+   */
+  async getDoshaHistory(req: Request, res: Response): Promise<void> {
+    try {
+      const userId = (req as any).user?.id;
+
+      const user = await userService.getDoshaQuizHistory(userId);
+      if (!user) {
+        res.status(404).json({ message: 'User not found' });
+        return;
+      }
+
+      const history = Array.isArray((user as any).doshaQuizHistory)
+        ? (user as any).doshaQuizHistory
+        : [];
+
+      res.status(200).json({
+        history,
+        latest: (user as any).doshaProfile || null,
+      });
+    } catch (error) {
+      console.error('Get dosha history error:', error);
+      res.status(500).json({ message: 'Failed to get dosha history' });
     }
   },
 
@@ -570,8 +598,12 @@ export const authController = {
       const otp = otpService.generateOtp();
       await otpService.saveOtp(identifierKey, otp, 'phone-verification');
 
+      // Format to E.164 before sending (Twilio requires +91XXXXXXXXXX format)
+      const cleanDigits = phone.replace(/\D/g, '').slice(-10);
+      const e164Phone = `+91${cleanDigits}`;
+
       // Send via Twilio
-      const success = await twilioService.sendSms(phone, otp);
+      const success = await twilioService.sendSms(e164Phone, otp);
 
       if (!success) {
         res.status(500).json({ message: 'Failed to send SMS. Ensure number is verified in Twilio Console during Trial.' });

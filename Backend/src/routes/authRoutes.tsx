@@ -31,6 +31,7 @@ router.get('/me', authMiddleware, authController.getMe);
 router.patch('/profile', authMiddleware, authController.updateProfile);
 router.patch('/change-password', authMiddleware, authController.changePassword);
 router.patch('/dosha-profile', authMiddleware, authController.saveDoshaProfile);
+router.get('/dosha-history', authMiddleware, authController.getDoshaHistory);
 
 // Phone & OTP Verification Profile routes
 router.patch('/phone', authMiddleware, authController.updatePhone);

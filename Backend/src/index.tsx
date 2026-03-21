@@ -11,6 +11,9 @@ import symptomRoutes from './routes/symptomRoutes';
 import adminAiRoutes from './routes/adminAiRoutes';
 import paymentRoutes from './routes/paymentRoutes';
 import reviewRoutes from './routes/reviewRoutes';
+import wellnessRoutes from './routes/wellnessRoutes';
+import doctorRoutes from './routes/doctorRoutes';
+import quizRoutes from './routes/quizRoutes';
 
 const app = express();
 
@@ -33,6 +36,9 @@ app.use('/api/symptoms', symptomRoutes);
 app.use('/api/admin/ai', adminAiRoutes);
 app.use('/api/payments', paymentRoutes);
 app.use('/api/reviews', reviewRoutes);
+app.use('/api/wellness', wellnessRoutes);
+app.use('/api/doctors', doctorRoutes);
+app.use('/api/quiz', quizRoutes);
 
 // Health check
 app.get('/health', (req, res) => {

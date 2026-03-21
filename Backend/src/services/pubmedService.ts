@@ -89,3 +89,34 @@ export async function fetchHerbResearch(herbName: string, compounds: string[] = 
 
     return articles;
 }
+
+/**
+ * Symptom-targeted PubMed lookup for a herb.
+ * This makes evidence retrieval relevant to the user's current complaint.
+ */
+export async function fetchHerbResearchForSymptoms(
+    herbName: string,
+    symptoms: string[] = [],
+    compounds: string[] = [],
+    maxResults = 3
+): Promise<PubmedArticle[]> {
+    const symptomTerms = symptoms
+        .map((term) => term?.trim())
+        .filter(Boolean)
+        .slice(0, 3)
+        .map((term) => `"${term}"[Title/Abstract]`)
+        .join(' OR ');
+
+    const symptomClause = symptomTerms ? ` AND (${symptomTerms})` : '';
+    const compoundTerm = compounds.length > 0 ? ` AND "${compounds[0]}"` : '';
+
+    const targetedQuery = `"${herbName}"[Title/Abstract]${compoundTerm}${symptomClause} AND (ayurvedic[Title/Abstract] OR "traditional medicine"[Title/Abstract] OR "herbal medicine"[Title/Abstract])`;
+
+    const targetedPmids = await searchPmids(targetedQuery, maxResults);
+    const targetedArticles = await fetchSummaries(targetedPmids);
+    if (targetedArticles.length > 0) {
+        return targetedArticles;
+    }
+
+    return fetchHerbResearch(herbName, compounds);
+}

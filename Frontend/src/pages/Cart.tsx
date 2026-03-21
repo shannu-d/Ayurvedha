@@ -38,7 +38,7 @@ const Cart = () => {
                     <Trash2 className="h-4 w-4" />
                   </button>
                 </div>
-                <p className="text-sm text-muted-foreground mt-1">${item.product.price}</p>
+                <p className="text-sm text-muted-foreground mt-1">₹{item.product.price}</p>
                 <div className="flex items-center justify-between mt-3">
                   <div className="flex items-center border border-border rounded-sm">
                     <button onClick={() => updateQuantity(item.product._id, item.quantity - 1)} className="p-1.5 hover:bg-secondary transition-colors">
@@ -49,7 +49,7 @@ const Cart = () => {
                       <Plus className="h-3 w-3" />
                     </button>
                   </div>
-                  <span className="text-sm font-semibold">${(item.product.price * item.quantity).toFixed(2)}</span>
+                  <span className="text-sm font-semibold">₹{(item.product.price * item.quantity).toFixed(2)}</span>
                 </div>
               </div>
             </motion.div>
@@ -61,12 +61,12 @@ const Cart = () => {
           <div className="border border-border rounded-sm p-6 sticky top-24">
             <h3 className="font-semibold mb-4">{t("orderSummary")}</h3>
             <div className="space-y-2 text-sm">
-              <div className="flex justify-between"><span className="text-muted-foreground">{t("subtotal")}</span><span>${getTotal().toFixed(2)}</span></div>
-              <div className="flex justify-between"><span className="text-muted-foreground">{t("shipping")}</span><span>{getTotal() > 100 ? t("free") : "$9.99"}</span></div>
+              <div className="flex justify-between"><span className="text-muted-foreground">{t("subtotal")}</span><span>₹{getTotal().toFixed(2)}</span></div>
+              <div className="flex justify-between"><span className="text-muted-foreground">{t("shipping")}</span><span>{getTotal() > 1000 ? t("free") : "₹99"}</span></div>
               <div className="border-t border-border my-3" />
               <div className="flex justify-between font-semibold text-base">
                 <span>{t("total")}</span>
-                <span>${(getTotal() + (getTotal() > 100 ? 0 : 9.99)).toFixed(2)}</span>
+                <span>₹{(getTotal() + (getTotal() > 1000 ? 0 : 99)).toFixed(2)}</span>
               </div>
             </div>
             <Link to="/checkout" className="block w-full text-center mt-6 bg-foreground text-background py-3 rounded-sm text-sm font-medium hover:opacity-90 transition-opacity">

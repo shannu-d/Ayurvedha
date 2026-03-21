@@ -5,9 +5,12 @@ import { Product } from '../models/Product';
 import { SymptomHistory } from '../models/SymptomHistory';
 import { userService } from '../services/userService';
 import { env } from '../config/env';
-import { fetchHerbResearch } from '../services/pubmedService';
+import { fetchHerbResearch, fetchHerbResearchForSymptoms } from '../services/pubmedService';
+import axios from 'axios';
 
 const groq = new Groq({ apiKey: env.GROQ_API_KEY });
+
+const NLP_SERVICE_URL = 'http://127.0.0.1:8000/nlp/extract';
 
 // ── Symptom → herb property keyword map ──────────────────────────────────────
 //  Each symptom maps to weighted herb fields to score against
@@ -42,6 +45,7 @@ const SYMPTOM_MAP: Record<string, { keywords: string[]; doshaImbalance: string }
     inflammation: { keywords: ['inflammation', 'anti-inflammatory', 'pain', 'swelling', 'arthritis'], doshaImbalance: 'Pitta' },
     'joint pain': { keywords: ['joint', 'arthritis', 'pain', 'anti-inflammatory', 'rheumatic', 'vata'], doshaImbalance: 'Vata' },
     muscle: { keywords: ['muscle', 'spasm', 'cramp', 'relaxant', 'pain'], doshaImbalance: 'Vata' },
+    'back pain': { keywords: ['back', 'spine', 'pain', 'sciatica', 'nerve', 'vata', 'disc', 'l4', 'l5'], doshaImbalance: 'Vata' },
 
     // Skin & Hair
     acne: { keywords: ['skin', 'acne', 'blood purifier', 'detox', 'anti-bacterial', 'pitta'], doshaImbalance: 'Pitta' },
@@ -94,7 +98,11 @@ function scoreHerb(herb: any, searchTerms: string[]): number {
             }
         } else {
             // Fallback: If no mapping, check if the raw term appears in the herb text
-            if (herbText.includes(term.toLowerCase())) {
+            // Prevent common english stop words and tiny words from matching random herbs
+            const ignoreList = ['help', 'please', 'cure', 'fix', 'good', 'bad', 'very', 'much', 'have', 'need', 'want', 'some', 'what', 'this', 'that', 'with', 'also', 'just', 'like', 'feel'];
+            const minLength = 4;
+
+            if (!ignoreList.includes(term.toLowerCase()) && term.length >= minLength && herbText.includes(term.toLowerCase())) {
                 score += 5; // Direct match on unmapped symptom is high intent
             }
         }
@@ -136,7 +144,7 @@ export const symptomController = {
      */
     async analyze(req: Request, res: Response): Promise<void> {
         try {
-            const { symptoms: input, language = 'en' } = req.body;
+            const { symptoms: input, language = 'en', userDosha } = req.body;
 
             if (!input?.trim()) {
                 res.status(400).json({ message: 'Please describe your symptoms.' });
@@ -144,7 +152,21 @@ export const symptomController = {
             }
 
             // 1. Detect symptoms from text
-            const detectedSymptoms = detectSymptoms(input.trim());
+            let detectedSymptoms: string[] = [];
+            let analyzedQuery = input.trim();
+
+            try {
+                // Try to use the Python NLP Microservice
+                const nlpResponse = await axios.post(NLP_SERVICE_URL, { text: analyzedQuery }, { timeout: 3000 });
+                if (nlpResponse.data && nlpResponse.data.detected_symptoms) {
+                    detectedSymptoms = nlpResponse.data.detected_symptoms;
+                    analyzedQuery = nlpResponse.data.cleaned_text || analyzedQuery;
+                    console.log(`[NLP] Used Python service for: "${analyzedQuery}" -> extracted:`, detectedSymptoms);
+                }
+            } catch (err: any) {
+                console.warn(`[NLP] Python Microservice unavailable or timed out. Falling back to local text matching.`, err.message);
+                detectedSymptoms = detectSymptoms(analyzedQuery);
+            }
 
             // 2. Fetch all herbs from DB
             const allHerbs = await Herb.find()
@@ -153,41 +175,110 @@ export const symptomController = {
             // 3. Find linked products for add-to-cart support
             const products = await Product.find().select('name price image _id category stock');
 
-            // 4. Score and rank herbs
-            const scoringSymptoms = detectedSymptoms.length > 0 ? detectedSymptoms : [input.toLowerCase()];
-            const scored = allHerbs
-                .map(herb => ({
-                    herb,
-                    score: scoreHerb(herb, scoringSymptoms),
-                }))
+            // 4. Score and rank herbs (with Prakriti/userDosha personalization boost)
+            const scoringSymptoms = detectedSymptoms.length > 0 ? detectedSymptoms : [analyzedQuery.toLowerCase()];
+            const scoredCandidates = allHerbs
+                .map(herb => {
+                    let score = scoreHerb(herb, scoringSymptoms);
+                    // Boost herbs that balance the user's known body type (Prakriti)
+                    if (userDosha && herb.dosha?.some((d: string) => d.toLowerCase().includes(userDosha.toLowerCase()))) {
+                        score += 2;
+                    }
+                    return { herb, score };
+                })
                 .filter(h => h.score > 0)
+                .sort((a, b) => b.score - a.score);
+
+            const pubmedEvidenceMap: Record<string, any[]> = {};
+
+            // Evidence-aware rescoring for high-likelihood candidates
+            // (limited subset to keep response fast)
+            try {
+                const evidenceCandidates = scoredCandidates.slice(0, 5);
+                await Promise.all(evidenceCandidates.map(async (candidate) => {
+                    const herbName = candidate.herb?.name;
+                    if (!herbName) return;
+
+                    const articles = await fetchHerbResearchForSymptoms(
+                        herbName,
+                        scoringSymptoms,
+                        (candidate.herb as any).activeCompounds || [],
+                        3
+                    );
+
+                    pubmedEvidenceMap[herbName] = articles;
+
+                    // Evidence boost directly affects ranking:
+                    // +2 per supporting article, capped to avoid overpowering symptom match
+                    const evidenceBoost = Math.min(6, articles.length * 2);
+
+                    // Small recency bonus if recent publication exists
+                    const hasRecent = articles.some((a: any) => Number(a.pubYear) >= 2018);
+                    candidate.score += evidenceBoost + (hasRecent ? 1 : 0);
+                }));
+            } catch (evidenceErr) {
+                console.error('PubMed evidence scoring error (non-fatal):', evidenceErr);
+            }
+
+            const scored = scoredCandidates
                 .sort((a, b) => b.score - a.score)
-                .slice(0, 6); // top 6
+                .slice(0, 6); // final top 6 after evidence boost
 
             // If no DB herbs found, try generic AI fallback
             if (scored.length === 0) {
                 // Return AI-only response
-                const fallbackPrompt = `The user reports: "${input}". 
-As an Ayurvedic expert, suggest 3 herbs for these symptoms. 
-For each herb give: name, why it helps, key benefits, and normal dosage. Keep it to 200 words. Language: ${language}.`;
+                const prakritiContext = userDosha ? `\nUser's Ayurvedic body type (Prakriti): ${userDosha} — factor this into your recommendations.` : '';
+                const fallbackPrompt = `The user input is: "${analyzedQuery}".
+${prakritiContext}
+
+First, determine if the user's input describes a valid health condition, medical issue, symptom, or bodily complaint.
+If IT IS NOT A SYMPTOM (e.g., they said "help", "hello", "good"), reply politely that you can only analyze health symptoms, and do NOT suggest any herbs. Start your response exactly like this:
+DOSHA: None
+
+If IT IS a valid symptom:
+1. Determine the primary dosha vitiation (Vata, Pitta, or Kapha) causing this.
+2. Suggest 3 herbs for these symptoms. 
+3. For each herb give: name, why it helps, key benefits, and normal dosage. Keep it to 200 words. Language: ${language}.
+Format your response exactly like this:
+DOSHA: [Vata/Pitta/Kapha]
+
+[Your explanation and herbs here]`;
 
                 let aiSuggestion = '';
+                let fallbackDosha = detectedSymptoms.length > 0
+                    ? detectDoshaImbalance(detectedSymptoms)
+                    : { dosha: 'Unknown', count: { Vata: 0, Pitta: 0, Kapha: 0 } };
+
                 if (env.GROQ_API_KEY) {
                     const completion = await groq.chat.completions.create({
                         model: 'llama-3.3-70b-versatile',
                         messages: [
-                            { role: 'system', content: 'You are an expert Ayurvedic practitioner. Always recommend consulting a doctor for serious conditions.' },
+                            { role: 'system', content: 'You are an expert Ayurvedic practitioner. Always recommend consulting a doctor for serious conditions. You must start your response with "DOSHA: Vata" or "DOSHA: Pitta" or "DOSHA: Kapha".' },
                             { role: 'user', content: fallbackPrompt },
                         ],
                         max_tokens: 400,
                         temperature: 0.6,
                     });
                     aiSuggestion = completion.choices[0]?.message?.content || '';
+
+                    // Extract the AI's predicted Dosha if the system couldn't figure it out
+                    const doshaMatch = aiSuggestion.match(/DOSHA:\s*(Vata|Pitta|Kapha|None)/i);
+                    if (doshaMatch) {
+                        const predicted = doshaMatch[1];
+                        if (predicted.toLowerCase() === 'none') {
+                            fallbackDosha.dosha = 'Unknown';
+                        } else if (fallbackDosha.dosha === 'Unknown') {
+                            fallbackDosha.dosha = predicted.charAt(0).toUpperCase() + predicted.slice(1).toLowerCase();
+                            fallbackDosha.count[fallbackDosha.dosha as keyof typeof fallbackDosha.count] = 3;
+                        }
+                    }
+                    // Clean up the prefix from the user-facing text
+                    aiSuggestion = aiSuggestion.replace(/DOSHA:\s*(Vata|Pitta|Kapha|None)\s*\n*/i, '').trim();
                 }
 
                 res.status(200).json({
-                    detectedSymptoms: [],
-                    doshaAnalysis: { dosha: 'Unknown', count: { Vata: 0, Pitta: 0, Kapha: 0 } },
+                    detectedSymptoms,
+                    doshaAnalysis: fallbackDosha,
                     results: [],
                     aiExplanation: aiSuggestion,
                     fallback: true,
@@ -230,9 +321,9 @@ For each herb give: name, why it helps, key benefits, and normal dosage. Keep it
                         image: herb.image,
                         researchBadge: (herb as any).researchBadge || false,
                         activeCompounds: (herb as any).activeCompounds || [],
-                        pubmedLinks: (herb as any).pubmedLinks || [],
-                        // pubmedArticles populated below via real API
-                        pubmedArticles: [] as any[],
+                        pubmedLinks: pubmedEvidenceMap[herb.name]?.map((a: any) => a.url) || (herb as any).pubmedLinks || [],
+                        // if evidence already fetched during scoring, reuse it
+                        pubmedArticles: (pubmedEvidenceMap[herb.name] || []) as any[],
                     },
                     score,
                     matchScore: Math.min(100, score * 10),
@@ -250,7 +341,7 @@ For each herb give: name, why it helps, key benefits, and normal dosage. Keep it
             // 7. Fetch real PubMed articles for top herbs in parallel (non-blocking)
             try {
                 const pubmedFetches = results.slice(0, 3).map(async (r) => {
-                    if ((r.herb as any).researchBadge) {
+                    if ((r.herb as any).researchBadge && (!(r.herb as any).pubmedArticles || (r.herb as any).pubmedArticles.length === 0)) {
                         const articles = await fetchHerbResearch(r.herb.name, r.herb.activeCompounds);
                         (r.herb as any).pubmedArticles = articles;
                         // Also update pubmedLinks to the real ones if we got results
@@ -264,18 +355,19 @@ For each herb give: name, why it helps, key benefits, and normal dosage. Keep it
                 console.error('PubMed enrichment error (non-fatal):', pubmedErr);
             }
 
-            // 8. AI explanation using Groq
+            // 8. AI explanation using Groq (Prakriti-personalized)
             let aiExplanation = '';
             if (env.GROQ_API_KEY && results.length > 0) {
                 const topHerbs = results.slice(0, 3).map(r => r.herb.name).join(', ');
-                const prompt = `User symptoms: "${input}"
-Detected Ayurvedic imbalance: ${doshaAnalysis.dosha} dosha vitiation
+                const prakritiLine = userDosha ? `\nUser's Prakriti (base constitution): ${userDosha} — personalize advice considering this body type.` : '';
+                const prompt = `User symptoms: "${analyzedQuery}"
+Detected Ayurvedic imbalance: ${doshaAnalysis.dosha} dosha vitiation${prakritiLine}
 Top recommended herbs from our database: ${topHerbs}
 
 In 2-3 short paragraphs:
-1. Briefly explain the Ayurvedic view of these symptoms
+1. Briefly explain the Ayurvedic view of these symptoms (mention their Prakriti if known)
 2. Why these herbs help
-3. General lifestyle advice
+3. General lifestyle advice tailored to their constitution
 
 Keep under 180 words. ${language !== 'en' ? `Respond in ${language === 'te' ? 'Telugu' : language === 'hi' ? 'Hindi' : language === 'ta' ? 'Tamil' : language === 'ml' ? 'Malayalam' : 'English'}.` : ''}
 Always end with: "Please consult an Ayurvedic practitioner for personalized advice."`;
@@ -310,7 +402,7 @@ Always end with: "Please consult an Ayurvedic practitioner for personalized advi
                 try {
                     await SymptomHistory.create({
                         user: userId,
-                        query: input,
+                        query: analyzedQuery, // Save the cleaned/spell-checked query if available
                         detectedSymptoms: detectedSymptoms,
                         dosha: doshaAnalysis.dosha,
                         doshaCount: doshaAnalysis.count,

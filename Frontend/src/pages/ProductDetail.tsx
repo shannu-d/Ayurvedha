@@ -424,15 +424,44 @@ const ProductDetail = () => {
                 {herb.pubmedLinks?.length > 0 && (
                   <div>
                     <h2 className="font-serif text-xl font-bold mb-3">{t("researchRefs")}</h2>
-                    <p className="text-sm text-muted-foreground mb-3">Peer-reviewed studies from PubMed / national research databases:</p>
-                    <div className="space-y-2">
-                      {herb.pubmedLinks.map((link: string, i: number) => (
-                        <a key={i} href={link} target="_blank" rel="noopener noreferrer"
-                          className="flex items-center gap-2 text-sm text-blue-600 hover:text-blue-800 hover:underline p-3 border border-blue-100 rounded-lg bg-blue-50/50 transition-colors">
-                          <ExternalLink className="h-4 w-4 flex-shrink-0" />
-                          <span>PubMed Reference {i + 1}</span>
-                        </a>
-                      ))}
+                    <p className="text-sm text-muted-foreground mb-4">Peer-reviewed studies and clinical evidence:</p>
+                    <div className="grid grid-cols-1 gap-4">
+                      {/* Detailed articles if available */}
+                      {herb.pubmedArticles?.length > 0 ? (
+                        herb.pubmedArticles.map((article: any, i: number) => (
+                          <div key={i} className="p-4 border border-blue-100 rounded-xl bg-blue-50/30 flex flex-col gap-2">
+                            <div className="flex justify-between items-start">
+                              <span className="text-[10px] font-bold text-blue-600 uppercase tracking-widest bg-blue-100 px-2 py-0.5 rounded-full">PubMed</span>
+                              {article.year && <span className="text-[10px] font-medium text-muted-foreground">{article.year}</span>}
+                            </div>
+                            <h4 className="font-bold text-sm leading-tight text-blue-900">{article.title}</h4>
+                            {article.snippet && <p className="text-xs text-muted-foreground line-clamp-3 italic">"{article.snippet}"</p>}
+                            <a
+                              href={article.url || `https://pubmed.ncbi.nlm.nih.gov/${article.pmid}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-600 hover:text-blue-800 mt-2 self-start group"
+                            >
+                              Read Full Paper <ExternalLink className="h-3 w-3 group-hover:translate-x-0.5 transition-transform" />
+                            </a>
+                          </div>
+                        ))
+                      ) : (
+                        /* Fallback to just links */
+                        herb.pubmedLinks.map((link: string, i: number) => (
+                          <a key={i} href={link} target="_blank" rel="noopener noreferrer"
+                            className="flex items-center gap-3 text-sm text-blue-600 hover:text-blue-800 hover:bg-blue-50 p-4 border border-blue-100 rounded-xl bg-blue-50/50 transition-all group">
+                            <div className="w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 shrink-0 font-bold text-xs group-hover:bg-blue-600 group-hover:text-white transition-colors">
+                              {i + 1}
+                            </div>
+                            <div className="flex flex-col">
+                              <span className="font-semibold">Research Reference {i + 1}</span>
+                              <span className="text-[10px] text-muted-foreground">View paper on PubMed database</span>
+                            </div>
+                            <ExternalLink className="h-4 w-4 ml-auto opacity-40 group-hover:opacity-100 transition-opacity" />
+                          </a>
+                        ))
+                      )}
                     </div>
                   </div>
                 )}

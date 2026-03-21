@@ -1,123 +1,50 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
-import { authApi } from "@/services/api";
+import { authApi, doshaQuizApi } from "@/services/api";
 import { toast } from "sonner";
-import { Brain, Wind, Flame, Droplets, ArrowRight, ArrowLeft, CheckCircle2, RefreshCw, Leaf, ShoppingBag } from "lucide-react";
+import { Brain, ArrowRight, ArrowLeft, CheckCircle2, RefreshCw, Leaf, ShoppingBag } from "lucide-react";
 import { Link } from "react-router-dom";
 
-// ─── Quiz Questions ────────────────────────────────────────────────────────────
-const QUESTIONS = [
-    {
-        id: 1,
-        question: "How would you describe your body frame?",
-        options: [
-            { text: "Thin, light, hard to gain weight", dosha: "Vata", points: 3 },
-            { text: "Medium, muscular, athletic build", dosha: "Pitta", points: 3 },
-            { text: "Large, solid, tend to gain weight easily", dosha: "Kapha", points: 3 },
-        ],
-    },
-    {
-        id: 2,
-        question: "What is your skin like?",
-        options: [
-            { text: "Dry, rough, or thin — gets chapped easily", dosha: "Vata", points: 3 },
-            { text: "Warm, oily, prone to acne or rashes", dosha: "Pitta", points: 3 },
-            { text: "Thick, oily, smooth, and cool", dosha: "Kapha", points: 3 },
-        ],
-    },
-    {
-        id: 3,
-        question: "How is your digestion?",
-        options: [
-            { text: "Irregular — sometimes strong, sometimes weak, bloating is common", dosha: "Vata", points: 3 },
-            { text: "Strong and sharp — I get very hungry and irritable if I skip meals", dosha: "Pitta", points: 3 },
-            { text: "Slow and steady — I can skip meals without much discomfort", dosha: "Kapha", points: 3 },
-        ],
-    },
-    {
-        id: 4,
-        question: "How do you handle stress?",
-        options: [
-            { text: "I worry, feel anxious or fearful, and can lose sleep", dosha: "Vata", points: 3 },
-            { text: "I get frustrated, irritable, or angry", dosha: "Pitta", points: 3 },
-            { text: "I withdraw, become lethargic, or hold onto things", dosha: "Kapha", points: 3 },
-        ],
-    },
-    {
-        id: 5,
-        question: "How do you sleep?",
-        options: [
-            { text: "Light sleeper, wake up easily, difficulty falling back to sleep", dosha: "Vata", points: 3 },
-            { text: "Moderate sleep, but wake up if something is on my mind", dosha: "Pitta", points: 3 },
-            { text: "Deep, heavy sleeper — 8+ hours and still feel tired", dosha: "Kapha", points: 3 },
-        ],
-    },
-    {
-        id: 6,
-        question: "How would others describe your personality?",
-        options: [
-            { text: "Creative, enthusiastic, changeable and full of ideas", dosha: "Vata", points: 3 },
-            { text: "Driven, focused, competitive, and direct", dosha: "Pitta", points: 3 },
-            { text: "Calm, patient, loyal, and sometimes stubborn", dosha: "Kapha", points: 3 },
-        ],
-    },
-    {
-        id: 7,
-        question: "What type of weather affects you most?",
-        options: [
-            { text: "Cold and windy weather makes me uncomfortable", dosha: "Vata", points: 3 },
-            { text: "Hot and humid weather drains me quickly", dosha: "Pitta", points: 3 },
-            { text: "Cold and damp weather makes me feel heavy and sluggish", dosha: "Kapha", points: 3 },
-        ],
-    },
-    {
-        id: 8,
-        question: "How is your memory?",
-        options: [
-            { text: "Quick to learn, but also quick to forget", dosha: "Vata", points: 3 },
-            { text: "Sharp and focused, good at retaining what I study", dosha: "Pitta", points: 3 },
-            { text: "Slow to learn but excellent long-term memory", dosha: "Kapha", points: 3 },
-        ],
-    },
-    {
-        id: 9,
-        question: "What are your energy levels like during the day?",
-        options: [
-            { text: "Variable — bursts of energy followed by sudden fatigue", dosha: "Vata", points: 3 },
-            { text: "Strong and purposeful — I channel energy into goals", dosha: "Pitta", points: 3 },
-            { text: "Steady but slow to start — once going, I have good stamina", dosha: "Kapha", points: 3 },
-        ],
-    },
-    {
-        id: 10,
-        question: "How do you feel about your appetite?",
-        options: [
-            { text: "Irregular — I forget to eat or lose appetite under stress", dosha: "Vata", points: 3 },
-            { text: "Strong — I need meals on time, skip meals and I get irritable", dosha: "Pitta", points: 3 },
-            { text: "Moderate — I can go long periods without feeling hungry", dosha: "Kapha", points: 3 },
-        ],
-    },
-    {
-        id: 11,
-        question: "What are your joints and bones like?",
-        options: [
-            { text: "Thin bones, joints crack often, prone to dryness", dosha: "Vata", points: 3 },
-            { text: "Moderate, well-formed, prone to inflammation when stressed", dosha: "Pitta", points: 3 },
-            { text: "Large, well-padded joints, strong bones", dosha: "Kapha", points: 3 },
-        ],
-    },
-    {
-        id: 12,
-        question: "How do you make decisions?",
-        options: [
-            { text: "Quickly but change my mind often", dosha: "Vata", points: 3 },
-            { text: "Decisively with analysis and conviction", dosha: "Pitta", points: 3 },
-            { text: "Slowly, but once decided I stick with it", dosha: "Kapha", points: 3 },
-        ],
-    },
-];
+type Dosha = "Vata" | "Pitta" | "Kapha";
+
+type QuizScores = Record<Dosha, number>;
+
+interface QuizOption {
+    id: string;
+    text: string;
+    dosha: Dosha;
+}
+
+interface QuizQuestion {
+    id: string;
+    question: string;
+    category: string;
+    options: QuizOption[];
+}
+
+interface QuizSession {
+    version: string;
+    askedQuestionIds: string[];
+    answers: Array<{ questionId: string; optionId: string; dosha: Dosha; points: number }>;
+    scores: QuizScores;
+    confidence: number;
+    status: "in-progress" | "complete";
+    dominantDosha?: string;
+}
+
+interface QuizHistoryItem {
+    session: QuizSession;
+    question: QuizQuestion;
+}
+
+interface QuizResultHistoryItem {
+    dosha: string;
+    scores: QuizScores;
+    confidence?: number;
+    answeredCount?: number;
+    completedAt?: string;
+}
 
 // ─── Dosha Info ────────────────────────────────────────────────────────────────
 const DOSHA_PROFILES: Record<string, {
@@ -172,42 +99,126 @@ function getDualDosha(scores: Record<string, number>): string {
 
 export default function DoshaQuiz() {
     const [step, setStep] = useState<"intro" | "quiz" | "result">("intro");
-    const [currentQ, setCurrentQ] = useState(0);
-    const [answers, setAnswers] = useState<Record<number, { dosha: string; points: number }>>({});
-    const [scores, setScores] = useState<Record<string, number>>({ Vata: 0, Pitta: 0, Kapha: 0 });
+    const [quizSession, setQuizSession] = useState<QuizSession | null>(null);
+    const [currentQuestion, setCurrentQuestion] = useState<QuizQuestion | null>(null);
+    const [scores, setScores] = useState<QuizScores>({ Vata: 0, Pitta: 0, Kapha: 0 });
     const [dominantDosha, setDominantDosha] = useState("");
     const [saving, setSaving] = useState(false);
+    const [loadingQuestion, setLoadingQuestion] = useState(false);
+    const [historyStack, setHistoryStack] = useState<QuizHistoryItem[]>([]);
+    const [quizHistory, setQuizHistory] = useState<QuizResultHistoryItem[]>([]);
+    const [historyLoading, setHistoryLoading] = useState(false);
     const { user } = useAuth();
-    const navigate = useNavigate();
 
-    const handleAnswer = (dosha: string, points: number) => {
-        const newAnswers = { ...answers, [currentQ]: { dosha, points } };
-        const newScores = { Vata: 0, Pitta: 0, Kapha: 0 };
-        Object.values(newAnswers).forEach(a => {
-            newScores[a.dosha as keyof typeof newScores] += a.points;
-        });
-        setAnswers(newAnswers);
-        setScores(newScores);
-
-        if (currentQ < QUESTIONS.length - 1) {
-            setTimeout(() => setCurrentQ(currentQ + 1), 300);
-        } else {
-            const dosha = getDualDosha(newScores);
-            setDominantDosha(dosha);
-            saveProfile(dosha, newScores);
-            setTimeout(() => setStep("result"), 400);
+    const loadQuizHistory = async () => {
+        if (!user) {
+            setQuizHistory([]);
+            return;
         }
+
+        setHistoryLoading(true);
+        try {
+            const res = await authApi.getDoshaHistory();
+            const history = Array.isArray(res?.history) ? res.history : [];
+            setQuizHistory(history);
+        } catch (error) {
+            console.error("Failed to load quiz history", error);
+        }
+        setHistoryLoading(false);
     };
 
-    const saveProfile = async (dosha: string, finalScores: Record<string, number>) => {
+    useEffect(() => {
+        loadQuizHistory();
+    }, [user]);
+
+    const startAdaptiveQuiz = async () => {
+        setLoadingQuestion(true);
+        try {
+            const res = await doshaQuizApi.analyze();
+            setQuizSession(res.session);
+            setCurrentQuestion(res.nextQuestion || null);
+            setScores(res.session?.scores || { Vata: 0, Pitta: 0, Kapha: 0 });
+            setHistoryStack(res.nextQuestion ? [{ session: res.session, question: res.nextQuestion }] : []);
+            setStep("quiz");
+        } catch (error) {
+            console.error("Failed to start adaptive quiz", error);
+            toast.error("Could not start the quiz. Please try again.");
+        }
+        setLoadingQuestion(false);
+    };
+
+    const handleAnswer = async (option: QuizOption) => {
+        if (!quizSession || !currentQuestion || loadingQuestion) return;
+
+        setLoadingQuestion(true);
+        try {
+            const res = await doshaQuizApi.analyze({
+                session: quizSession,
+                answer: { questionId: currentQuestion.id, optionId: option.id },
+            });
+
+            setQuizSession(res.session);
+            setScores(res.session?.scores || { Vata: 0, Pitta: 0, Kapha: 0 });
+
+            if (res.isComplete) {
+                const computedDosha = res?.result?.dosha || getDualDosha(res.session?.scores || scores);
+                setDominantDosha(computedDosha);
+                setCurrentQuestion(null);
+                await saveProfile(computedDosha, res.result?.scores || res.session?.scores || scores, {
+                    confidence: res.result?.confidence,
+                    answeredCount: res.result?.answeredCount,
+                    questionPath: res.result?.questionPath,
+                    version: res.result?.version || res.session?.version,
+                });
+                setStep("result");
+            } else {
+                setCurrentQuestion(res.nextQuestion || null);
+                if (res.nextQuestion) {
+                    setHistoryStack((prev) => [...prev, { session: res.session, question: res.nextQuestion }]);
+                }
+            }
+        } catch (error) {
+            console.error("Failed to analyze answer", error);
+            toast.error("Could not continue the quiz. Please retry.");
+        }
+        setLoadingQuestion(false);
+    };
+
+    const handlePreviousQuestion = () => {
+        if (loadingQuestion || historyStack.length <= 1) return;
+
+        const newStack = historyStack.slice(0, -1);
+        const previousState = newStack[newStack.length - 1];
+        if (!previousState) return;
+
+        setHistoryStack(newStack);
+        setQuizSession(previousState.session);
+        setCurrentQuestion(previousState.question);
+        setScores(previousState.session.scores || { Vata: 0, Pitta: 0, Kapha: 0 });
+    };
+
+    const saveProfile = async (
+        dosha: string,
+        finalScores: QuizScores,
+        quizMeta?: { confidence?: number; answeredCount?: number; questionPath?: string[]; version?: string }
+    ) => {
         if (!user) return;
         setSaving(true);
         try {
-            await authApi.saveDoshaProfile(dosha, finalScores as any);
+            await authApi.saveDoshaProfile(dosha, finalScores, quizMeta);
             // Update localStorage user with doshaProfile
             const stored = JSON.parse(localStorage.getItem("user") || "{}");
-            stored.doshaProfile = { dosha, scores: finalScores, completedAt: new Date().toISOString() };
+            stored.doshaProfile = {
+                dosha,
+                scores: finalScores,
+                confidence: quizMeta?.confidence,
+                answeredCount: quizMeta?.answeredCount,
+                questionPath: quizMeta?.questionPath || [],
+                version: quizMeta?.version,
+                completedAt: new Date().toISOString(),
+            };
             localStorage.setItem("user", JSON.stringify(stored));
+            await loadQuizHistory();
             toast.success("Your Dosha profile has been saved! 🌿");
         } catch (e) {
             console.error("Failed to save dosha profile", e);
@@ -216,17 +227,20 @@ export default function DoshaQuiz() {
     };
 
     const restart = () => {
-        setAnswers({});
         setScores({ Vata: 0, Pitta: 0, Kapha: 0 });
-        setCurrentQ(0);
+        setQuizSession(null);
+        setCurrentQuestion(null);
         setDominantDosha("");
         setStep("intro");
+        setLoadingQuestion(false);
+        setHistoryStack([]);
     };
 
     // Get the primary dosha info (use first dosha if dual)
     const primaryDosha = dominantDosha.split("-")[0] || "Vata";
     const profile = DOSHA_PROFILES[primaryDosha];
-    const progress = ((currentQ) / QUESTIONS.length) * 100;
+    const answeredCount = quizSession?.answers?.length || 0;
+    const progress = step === "result" ? 100 : Math.min(100, (answeredCount / 12) * 100);
     const totalScore = Object.values(scores).reduce((a, b) => a + b, 0);
 
     return (
@@ -246,7 +260,7 @@ export default function DoshaQuiz() {
                                 Discover Your <span className="text-amber-700">Dosha Type</span>
                             </h1>
                             <p className="text-muted-foreground text-lg mb-8 max-w-lg mx-auto">
-                                Answer 12 questions about your natural tendencies to reveal your unique Ayurvedic constitution — your <em>Prakriti</em>.
+                                Answer adaptive questions about your natural tendencies to reveal your unique Ayurvedic constitution — your <em>Prakriti</em>.
                             </p>
 
                             <div className="grid grid-cols-3 gap-4 mb-10">
@@ -263,11 +277,12 @@ export default function DoshaQuiz() {
                                 ))}
                             </div>
 
-                            <button onClick={() => setStep("quiz")}
+                            <button onClick={startAdaptiveQuiz}
+                                disabled={loadingQuestion}
                                 className="inline-flex items-center gap-2 bg-amber-700 text-white px-8 py-3 rounded-xl text-sm font-semibold hover:bg-amber-800 transition-colors">
-                                Begin Assessment <ArrowRight className="h-4 w-4" />
+                                {loadingQuestion ? "Preparing Quiz..." : "Begin Assessment"} <ArrowRight className="h-4 w-4" />
                             </button>
-                            <p className="text-xs text-muted-foreground mt-4">~3 minutes · 12 questions</p>
+                            <p className="text-xs text-muted-foreground mt-4">~3 minutes · adaptive 8–12 questions</p>
                         </motion.div>
                     )}
 
@@ -277,45 +292,53 @@ export default function DoshaQuiz() {
                             {/* Progress */}
                             <div className="mb-8">
                                 <div className="flex justify-between text-xs text-muted-foreground mb-2">
-                                    <span>Question {currentQ + 1} of {QUESTIONS.length}</span>
+                                    <span>Question {Math.max(1, answeredCount + (step === "quiz" ? 1 : 0))} of up to 12</span>
                                     <span>{Math.round(progress)}% complete</span>
                                 </div>
                                 <div className="h-2 bg-border rounded-full">
                                     <motion.div className="h-2 bg-amber-500 rounded-full" animate={{ width: `${progress}%` }} transition={{ duration: 0.4 }} />
                                 </div>
+                                {quizSession?.confidence !== undefined && (
+                                    <p className="text-[11px] text-muted-foreground mt-2">Accuracy confidence: {Math.round((quizSession.confidence || 0) * 100)}%</p>
+                                )}
                             </div>
 
                             {/* Question */}
                             <AnimatePresence mode="wait">
-                                <motion.div key={currentQ} initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }}
+                                <motion.div key={currentQuestion?.id || "loading"} initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }}
                                     transition={{ duration: 0.25 }}>
                                     <h2 className="font-serif text-2xl font-bold mb-6 text-center">
-                                        {QUESTIONS[currentQ].question}
+                                        {currentQuestion?.question || "Loading next question..."}
                                     </h2>
                                     <div className="space-y-3">
-                                        {QUESTIONS[currentQ].options.map((opt, i) => {
+                                        {(currentQuestion?.options || []).map((opt, i) => {
                                             const doshaColors: Record<string, string> = {
                                                 Vata: "hover:border-purple-400 hover:bg-purple-50",
                                                 Pitta: "hover:border-orange-400 hover:bg-orange-50",
                                                 Kapha: "hover:border-teal-400 hover:bg-teal-50",
                                             };
                                             return (
-                                                <button key={i} onClick={() => handleAnswer(opt.dosha, opt.points)}
-                                                    className={`w-full text-left p-4 rounded-xl border border-border bg-background transition-all text-sm hover:shadow-sm ${doshaColors[opt.dosha]}`}>
+                                                <button key={opt.id} onClick={() => handleAnswer(opt)} disabled={loadingQuestion}
+                                                    className={`w-full text-left p-4 rounded-xl border border-border bg-background transition-all text-sm hover:shadow-sm disabled:opacity-60 disabled:cursor-not-allowed ${doshaColors[opt.dosha]}`}>
                                                     <span className="text-muted-foreground mr-3 font-semibold">{String.fromCharCode(65 + i)}.</span>
                                                     {opt.text}
                                                 </button>
                                             );
                                         })}
+                                        {!currentQuestion && (
+                                            <p className="text-sm text-muted-foreground text-center">Fetching adaptive question...</p>
+                                        )}
                                     </div>
                                 </motion.div>
                             </AnimatePresence>
 
-                            {/* Back button */}
-                            {currentQ > 0 && (
-                                <button onClick={() => setCurrentQ(currentQ - 1)}
-                                    className="mt-6 flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors">
-                                    <ArrowLeft className="h-3 w-3" /> Previous question
+                            {historyStack.length > 1 && (
+                                <button
+                                    onClick={handlePreviousQuestion}
+                                    disabled={loadingQuestion}
+                                    className="mt-6 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+                                >
+                                    <ArrowLeft className="h-4 w-4" /> Previous question
                                 </button>
                             )}
                         </motion.div>
@@ -414,6 +437,40 @@ export default function DoshaQuiz() {
                                     <RefreshCw className="h-4 w-4" /> Retake
                                 </button>
                             </div>
+
+                            {user && (
+                                <div className="border border-border rounded-xl p-5">
+                                    <h3 className="font-semibold mb-3">📜 Quiz History</h3>
+                                    {historyLoading ? (
+                                        <p className="text-sm text-muted-foreground">Loading your previous quiz results...</p>
+                                    ) : quizHistory.length === 0 ? (
+                                        <p className="text-sm text-muted-foreground">No previous quiz attempts yet.</p>
+                                    ) : (
+                                        <div className="space-y-2">
+                                            {quizHistory.slice(0, 5).map((item, idx) => {
+                                                const total = (item.scores?.Vata || 0) + (item.scores?.Pitta || 0) + (item.scores?.Kapha || 0);
+                                                const dateLabel = item.completedAt ? new Date(item.completedAt).toLocaleString() : "Unknown date";
+                                                const vataPct = total > 0 ? Math.round(((item.scores?.Vata || 0) / total) * 100) : 0;
+                                                const pittaPct = total > 0 ? Math.round(((item.scores?.Pitta || 0) / total) * 100) : 0;
+                                                const kaphaPct = total > 0 ? Math.round(((item.scores?.Kapha || 0) / total) * 100) : 0;
+
+                                                return (
+                                                    <div key={`${item.completedAt || "unknown"}-${idx}`} className="rounded-lg border border-border/70 p-3 bg-background">
+                                                        <div className="flex items-center justify-between gap-2">
+                                                            <p className="text-sm font-medium">{item.dosha}</p>
+                                                            <p className="text-xs text-muted-foreground">{dateLabel}</p>
+                                                        </div>
+                                                        <p className="text-xs text-muted-foreground mt-1">
+                                                            Vata {vataPct}% · Pitta {pittaPct}% · Kapha {kaphaPct}%
+                                                            {typeof item.confidence === "number" ? ` · Confidence ${Math.round(item.confidence * 100)}%` : ""}
+                                                        </p>
+                                                    </div>
+                                                );
+                                            })}
+                                        </div>
+                                    )}
+                                </div>
+                            )}
 
                             <p className="text-xs text-center text-muted-foreground border-t border-border pt-4">
                                 ⚕️ This Dosha assessment is for educational purposes and general wellness guidance. Consult an Ayurvedic practitioner for a full Prakriti analysis.

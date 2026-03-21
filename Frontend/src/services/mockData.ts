@@ -52,9 +52,22 @@ const productImages = [
 ];
 
 export const categories = [
-  "Anti-Backterial",
-  "Anti-Cancer",
-  "Anti-Viral",
+  "Antibacterial",
+  "Antiviral",
+  "Antifungal",
+  "Anti-inflammatory",
+  "Antioxidant",
+  "Immunomodulator",
+  "Adaptogen",
+  "Digestive",
+  "Detoxifying",
+  "Analgesic",
+  "Anti-diabetic",
+  "Cardioprotective",
+  "Hepatoprotective",
+  "Neuroprotective",
+  "Skin-healing",
+  "Respiratory-support"
 ];
 
 export const products: Product[] = [

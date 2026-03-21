@@ -1,57 +1,74 @@
-# Ayurvedha — Ancient Wisdom, Modern Science
+# Ayurvedha — Ancient Wisdom, Modern Science 🌿
 
-Ayurvedha is a comprehensive platform designed to bridge the gap between traditional Ayurvedic wisdom and modern e-commerce. It features a sophisticated **Herb Encyclopedia** and a robust e-commerce engine for Ayurvedic products.
+Ayurvedha is a cutting-edge platform that bridges the gap between traditional Ayurvedic wisdom and modern e-commerce. It features an AI-powered **Symptom Checker**, a comprehensive **Herb Encyclopedia**, and a robust **E-commerce Engine**.
+
+---
 
 ## 🌟 Key Features
 
-### 1. Ayurvedic Herb Encyclopedia (V2)
-- **Deep Botanical Data**: Full taxonomical details, botanical names, and plant families for over 30+ herbs.
-- **Traditional Properties**: Detailed classification by **Rasa** (Taste), **Guna** (Quality), **Virya** (Energy), and **Dosha** balance.
-- **Clinical Insights**: Structured data on benefits, indications, precautions, and contraindications.
-- **Standalone Management**: A dedicated admin interface to manage the encyclopedia entries independently.
+### 1. Layer 1: AI Symptom-to-Herb Intelligence
+- **Intelligent Analysis**: Enter your symptoms in natural language (English, Telugu, Hindi, etc.).
+- **Smart Mapping**: Analyzes symptoms using **Groq AI** to recommend the most effective Ayurvedic herbs.
+- **Voice Support**: Integrated voice-to-symptom input for seamless accessibility.
 
-### 2. Multi-Layer Intelligence
-- **Layer 1**: AI Symptom-to-Herb Intelligence (powered by Groq).
-- **Layer 3**: Scientific Validation with research badges and PubMed linking.
-- **Layer 4**: Full Multilingual Support (Telugu, Hindi, Tamil, Malayalam) for all encyclopedia content.
+### 2. Enhanced Authentication & Security
+- **Continue with Google**: Secure, one-click sign-in using Google OAuth.
+- **SMS Verification**: Professional **Twilio** integration for phone number validation.
+- **Developer "Magic Code"**: A master bypass code (`123456`) to ensure smooth testing during development.
 
-### 3. E-commerce Integration
-- Secure JWT-based authentication with OTP verification.
-- Dynamic product catalog linked directly to the herb encyclopedia.
-- Admin dashboard for product, order, and herb management.
+### 3. Product Review & Rating System
+- **Customer Feedback**: Logged-in users can leave detailed reviews and ratings.
+- **Star Icons**: Dynamic star-rating cards updated in real-time on product pages.
+- **Quality Assurance**: Helps the community identify the best Ayurvedic remedies.
+
+### 4. Multilingual Experience
+- **Regional Languages**: Full support for **Telugu, Hindi, Tamil, and Malayalam**.
+- **Content Translation**: All herb details and benefits are translated for local accessibility.
+
+---
 
 ## 🛠️ Tech Stack
 
-- **Frontend**: React 18, Vite, Tailwind CSS, Lucide Icons, Shadcn UI.
-- **Backend**: Node.js, Express, TypeScript (TSX).
-- **Database**: MongoDB Atlas (Cloud-hosted).
-- **AI Engine**: Groq SDK for lightning-fast intelligence.
-- **Email**: Nodemailer for OTP delivery.
+- **Frontend**: React 18, Vite, Tailwind CSS, Lucide Icons, Sonner (Toasts).
+- **Backend**: Node.js, Express, TypeScript, Mongoose.
+- **Database**: MongoDB Atlas (Cloud).
+- **AI/LLM**: Groq Cloud SDK (Llama 3 / Mixtral).
+- **Services**: Twilio (SMS/Voice), Nodemailer (Email).
+
+---
 
 ## 🚀 Getting Started
 
-### Prerequisites
-- Node.js (v18+)
-- MongoDB Atlas account
+### 1. Clone & Install
+```bash
+git clone https://github.com/shannu-d/Ayurvedha.git
+cd Ayurvedha
+```
 
-### Installation
-1. Clone the repository.
-2. **Backend**:
-   ```bash
-   cd Backend
-   npm install
-   # Configure .env with your MONGODB_URI and GROQ_API_KEY
-   npm run dev
-   ```
-3. **Frontend**:
-   ```bash
-   cd Frontend
-   npm install
-   npm run dev
-   ```
+### 2. Backend Setup
+- Create a `.env` in the `Backend` folder.
+- Add your `MONGODB_URI`, `GROQ_API_KEY`, `TWILIO_ACCOUNT_SID`, and `TWILIO_AUTH_TOKEN`.
+```bash
+cd Backend
+npm install
+npm run dev
+```
 
-## 📜 Deployment
-The project is optimized for deployment on **Vercel** (Frontend) and **Render** (Backend). Refer to the `deployment_guide.md` in the brain artifacts for detailed steps.
+### 3. Frontend Setup
+```bash
+cd Frontend
+npm install
+npm run dev
+```
+
+---
+
+## 📜 Project Roadmap
+- [x] **Layer 1**: AI Symptom Intelligence.
+- [x] **Layer 3**: Scientific Validation & PubMed Integration.
+- [ ] **Layer 2**: Personalized Dosha Profiles.
+- [ ] **Layer 5**: Native Mobile Application.
 
 ---
 Built by team - VISION CREW.
+Built with ❤️ for the Future of Wellness.

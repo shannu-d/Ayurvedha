@@ -4,7 +4,12 @@ import { ArrowLeft, Loader2, Plus, X, Image as ImageIcon, Sparkles, Languages, S
 import { adminApi, productApi } from "@/services/api";
 import { toast } from "sonner";
 
-const DEFAULT_CATEGORIES = ["Anti-Bacterial", "Anti-Cancer", "Anti-Viral", "Anti-Oxidant", "Immunity", "Digestive", "Skin Care", "Detox", "Adaptogen", "Respiratory", "Brain Tonic", "Women's Health", "Anti-Inflammatory", "Energy"];
+const DEFAULT_CATEGORIES = [
+  "Antibacterial", "Antiviral", "Antifungal", "Anti-inflammatory", "Antioxidant",
+  "Immunomodulator", "Adaptogen", "Digestive", "Detoxifying", "Analgesic",
+  "Anti-diabetic", "Cardioprotective", "Hepatoprotective", "Neuroprotective",
+  "Skin-healing", "Respiratory-support"
+];
 const TASTE_OPTIONS = ["Sweet", "Sour", "Salty", "Pungent", "Bitter", "Astringent", "Amla (sour)", "Kashaya (astringent)"];
 const GUNA_OPTIONS = ["Light", "Heavy", "Dry", "Oily", "Sharp", "Dull", "Hot", "Cold", "Rough", "Smooth"];
 const DOSHA_OPTIONS = ["Vata", "Pitta", "Kapha"];
@@ -106,6 +111,7 @@ const ProductForm = () => {
   const [activeSection, setActiveSection] = useState(0);
   const [isGenerating, setIsGenerating] = useState(false);
   const [isTranslating, setIsTranslating] = useState(false);
+  const [isFetchingPubmed, setIsFetchingPubmed] = useState(false);
 
   // ── Product fields ──────────────────────────────────────────────────────────
   const [product, setProduct] = useState({
@@ -256,6 +262,9 @@ const ProductForm = () => {
           activeCompounds: data.activeCompounds || [],
           pubmedLinks: data.pubmedLinks || [],
         });
+        if (data.category) {
+          setProduct(prev => ({ ...prev, category: data.category }));
+        }
         if (data.suggestedImageUrls && data.suggestedImageUrls.length > 0) {
           setPrimaryImage(data.suggestedImageUrls[0]);
           if (data.suggestedImageUrls.length > 1) {
@@ -319,6 +328,29 @@ const ProductForm = () => {
     }
   };
 
+  const handleFetchPubmed = async () => {
+    if (!product.name.trim()) {
+      toast.error("Please enter a product name first");
+      return;
+    }
+    setIsFetchingPubmed(true);
+    try {
+      const data = await adminApi.fetchPubmedArticles(product.name, science.activeCompounds);
+      if (data && data.pubmedLinks) {
+        setScience(prev => ({
+          ...prev,
+          pubmedLinks: Array.from(new Set([...prev.pubmedLinks, ...data.pubmedLinks])),
+          researchBadge: data.pubmedLinks.length > 0 ? true : prev.researchBadge
+        }));
+        toast.success(`Found ${data.pubmedLinks.length} research links on PubMed`);
+      }
+    } catch (err: any) {
+      toast.error(err.message || "Failed to fetch PubMed articles");
+    } finally {
+      setIsFetchingPubmed(false);
+    }
+  };
+
   const handleCopyEnglishToAll = () => {
     const baseContent = {
       description: clinical.description || product.description,
@@ -359,7 +391,11 @@ const ProductForm = () => {
 
   // ── Load data in edit mode ─────────────────────────────────────────────────
   useEffect(() => {
-    productApi.getCategories().then((cats: string[]) => { if (cats.length > 0) setCategories(cats); }).catch(() => { });
+    productApi.getCategories().then((cats: string[]) => {
+      if (cats.length > 0) {
+        setCategories(prev => Array.from(new Set([...prev, ...cats])));
+      }
+    }).catch(() => { });
   }, []);
 
   useEffect(() => {
@@ -611,7 +647,18 @@ const ProductForm = () => {
               <TagsInput values={science.activeCompounds} onChange={v => setScience({ ...science, activeCompounds: v })} placeholder="Type compound and press Enter" />
             </Field>
             <Field label="Research / PubMed Links">
-              <TagsInput values={science.pubmedLinks} onChange={v => setScience({ ...science, pubmedLinks: v })} placeholder="Paste PubMed URL and press Enter" />
+              <div className="flex gap-2 mb-2">
+                <TagsInput values={science.pubmedLinks} onChange={v => setScience({ ...science, pubmedLinks: v })} placeholder="Paste PubMed URL and press Enter" />
+              </div>
+              <button
+                type="button"
+                onClick={handleFetchPubmed}
+                disabled={isFetchingPubmed || !product.name}
+                className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white text-xs font-bold rounded-md hover:bg-blue-700 transition-colors disabled:opacity-50"
+              >
+                {isFetchingPubmed ? <Loader2 className="h-3 w-3 animate-spin" /> : <Sparkles className="h-3 w-3" />}
+                Fetch Real Research from PubMed
+              </button>
             </Field>
           </div>
         )}

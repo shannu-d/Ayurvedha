@@ -101,7 +101,8 @@ export default function SymptomChecker() {
         setLoading(true);
         setResult(null);
         try {
-            const data = await symptomApi.analyze(query, i18n.language);
+            const userDosha = user?.doshaProfile?.dosha;
+            const data = await symptomApi.analyze(query, i18n.language, userDosha);
             setResult(data);
             setExpandedIdx(0);
             if (user) fetchHistory(); // refresh history to show new search
@@ -139,9 +140,20 @@ export default function SymptomChecker() {
                 {/* Input Area */}
                 <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}
                     className="bg-background border border-border rounded-xl shadow-sm p-6 mb-6">
-                    <label className="text-sm font-semibold text-foreground block mb-3 flex items-center gap-2">
-                        <Activity className="h-4 w-4 text-green-700" /> Describe your symptoms
-                    </label>
+                    <div className="flex items-center justify-between mb-3">
+                        <label className="text-sm font-semibold text-foreground flex items-center gap-2">
+                            <Activity className="h-4 w-4 text-green-700" /> Describe your symptoms
+                        </label>
+                        {user?.doshaProfile?.dosha ? (
+                            <span className="text-xs bg-amber-50 text-amber-700 border border-amber-200 px-2.5 py-1 rounded-full font-medium flex items-center gap-1.5 shadow-sm">
+                                ✨ Personalizing for {user.doshaProfile.dosha} Type
+                            </span>
+                        ) : (
+                            <Link to="/dosha" className="text-xs text-green-700 hover:underline flex items-center gap-1">
+                                Take Dosha Quiz for better AI results
+                            </Link>
+                        )}
+                    </div>
                     <div className="relative">
                         <textarea
                             value={input}

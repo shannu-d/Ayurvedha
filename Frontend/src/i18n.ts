@@ -32,12 +32,12 @@ const resources = {
             instagram: "Instagram",
             twitter: "Twitter",
             pinterest: "Pinterest",
-            footerCopyright: "© 2026 Ayurvedha. All rights reserved.",
+            footerCopyright: "© 2026 Ayurvedh. All rights reserved.",
 
             // Home / Index
             newCollection: "New Collection 2025",
-            heroTitle: "Where Tradition Meets Technology",
-            heroSubtitle: "Explore a carefully organized digital space built for those who value wellness, sustainability, and authentic herbal knowledge.",
+            heroTitle: "Authentic Ayurveda for Modern Living",
+            heroSubtitle: "Experience the healing power of nature through our research-backed Ayurvedic herbs and AI-powered wellness tools.",
             shopNow: "Shop Now",
             freeShipping: "Free Shipping",
             freeShippingDesc: "On orders over $100",
@@ -70,7 +70,7 @@ const resources = {
 
             // Register
             createAccount: "Create Account",
-            joinCommunity: "Join the Ayurvedha community",
+            joinCommunity: "Join the Ayurvedh community",
             fullName: "Full Name",
             sendingOtp: "Sending OTP...",
             alreadyHaveAccount: "Already have an account?",
@@ -218,8 +218,8 @@ const resources = {
 
             // Home / Index
             newCollection: "కొత్త కలెక్షన్ 2025",
-            heroTitle: "సంప్రదాయం మరియు సాంకేతికత కలిసే చోట",
-            heroSubtitle: "ఆరోగ్యం, స్థిరత్వం మరియు నిజమైన ఆయుర్వేద జ్ఞానాన్ని విలువైనవిగా భావించేవారికోసం జాగ్రత్తగా రూపొందించబడిన డిజిటల్ స్థలం.",
+            heroTitle: "ఆధునిక జీవనశైలికి అసలైన ఆయుర్వేదం",
+            heroSubtitle: "మా పరిశోధన-ఆధారిత ఆయుర్వేద మూలికలు మరియు AI-ఆధారిత వెల్నెస్ సాధనాల ద్వారా ప్రకృతి యొక్క స్వస్థత శక్తిని అనుభవించండి.",
             shopNow: "ఇప్పుడే షాప్ చేయండి",
             freeShipping: "ఉచిత షిప్పింగ్",
             freeShippingDesc: "$100కు మించిన ఆర్డర్లపై",
@@ -400,8 +400,8 @@ const resources = {
 
             // Home / Index
             newCollection: "नया संग्रह 2025",
-            heroTitle: "जहाँ परंपरा मिलती है प्रौद्योगिकी से",
-            heroSubtitle: "स्वास्थ्य, टिकाऊपन और प्रामाणिक आयुर्वेदिक ज्ञान को महत्व देने वालों के लिए एक सुव्यवस्थित डिजिटल स्थान।",
+            heroTitle: "आधुनिक जीवन के लिए प्रामाणिक आयुर्वेद",
+            heroSubtitle: "हमारी शोध-आधारित आयुर्वेदिक जड़ी-बूटियों और AI-संचालित कल्याण उपकरणों के माध्यम से प्रकृति की उपचार शक्ति का अनुभव करें।",
             shopNow: "अभी खरीदें",
             freeShipping: "मुफ़्त शिपिंग",
             freeShippingDesc: "$100 से अधिक के ऑर्डर पर",
@@ -434,7 +434,7 @@ const resources = {
 
             // Register
             createAccount: "खाता बनाएं",
-            joinCommunity: "Ayurvedha समुदाय में शामिल हों",
+            joinCommunity: "Ayurvedh समुदाय में शामिल हों",
             fullName: "पूरा नाम",
             sendingOtp: "OTP भेजा जा रहा है...",
             alreadyHaveAccount: "पहले से खाता है?",
@@ -616,7 +616,7 @@ const resources = {
 
             // Register
             createAccount: "கணக்கை உருவாக்கவும்",
-            joinCommunity: "Ayurvedha சமூகத்தில் சேரவும்",
+            joinCommunity: "Ayurvedh சமூகத்தில் சேரவும்",
             fullName: "முழு பெயர்",
             sendingOtp: "OTP அனுப்பப்படுகிறது...",
             alreadyHaveAccount: "ஏற்கனவே கணக்கு உள்ளதா?",
@@ -764,8 +764,8 @@ const resources = {
 
             // Home / Index
             newCollection: "പുതിയ ശേഖരം 2025",
-            heroTitle: "പാരമ്പര്യം സാങ്കേതികവിദ്യയെ കണ്ടുമുട്ടുന്നിടം",
-            heroSubtitle: "ആരോഗ്യം, സ്ഥിരത, ആധികാരിക ആയുർവേദ അറിവ് എന്നിവ വിലമതിക്കുന്നവർക്കായി ശ്രദ്ധാപൂർവ്വം ഒരുക്കിയ ഡിജിറ്റൽ ഇടം.",
+            heroTitle: "ആധുനിക ജീവിതത്തിനായി ആധികാരിക ആയുർവേദം",
+            heroSubtitle: "ഞങ്ങളുടെ ഗവേഷണ-പിന്തുണയുള്ള ആയുർവേദ ഔഷധസസ്യങ്ങളിലൂടെയും AI-അധിഷ്ഠിത വെൽനസ് ടൂളുകളിലൂടെയും പ്രകൃതിയുടെ രോഗശാന്തി ശക്തി അനുഭവിക്കുക.",
             shopNow: "ഇപ്പോൾ വാങ്ങൂ",
             freeShipping: "സൗജന്യ ഷിപ്പിംഗ്",
             freeShippingDesc: "$100-ന് മുകളിലുള്ള ഓർഡറുകളിൽ",
@@ -798,7 +798,7 @@ const resources = {
 
             // Register
             createAccount: "അക്കൗണ്ട് ഉണ്ടാക്കൂ",
-            joinCommunity: "Ayurvedha കമ്മ്യൂണിറ്റിയിൽ ചേരൂ",
+            joinCommunity: "Ayurvedh കമ്മ്യൂണിറ്റിയിൽ ചേരൂ",
             fullName: "പൂർണ്ണ നാമം",
             sendingOtp: "OTP അയക്കുന്നു...",
             alreadyHaveAccount: "ഇതിനകം അക്കൗണ്ട് ഉണ്ടോ?",

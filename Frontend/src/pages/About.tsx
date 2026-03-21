@@ -62,7 +62,7 @@ const About = () => {
                         animate={{ opacity: 1 }}
                         transition={{ delay: 0.3, duration: 0.8 }}
                     >
-                        Welcome to Ayurvedha. We are on a mission to bring the ancient healing wisdom of Ayurveda into the modern world, making it accessible, validated, and personalized for everyone.
+                        Welcome to Ayurvedh. We are on a mission to bring the ancient healing wisdom of Ayurveda into the modern world, making it accessible, validated, and personalized for everyone.
                     </motion.p>
                 </div>
 
@@ -88,13 +88,13 @@ const About = () => {
                             <h2 className="font-serif text-3xl md:text-4xl font-bold mb-6">Our Story</h2>
                             <div className="space-y-4 text-muted-foreground leading-relaxed">
                                 <p>
-                                    Ayurvedha was born out of a profound respect for traditional Indian medicine and a frustration with the lack of access to authentic, high-quality Ayurvedic resources in the modern digital age.
+                                    Ayurvedh was born out of a profound respect for traditional Indian medicine and a frustration with the lack of access to authentic, high-quality Ayurvedic resources in the modern digital age.
                                 </p>
                                 <p>
                                     We recognized that while the wisdom of Ayurveda is timeless, it needed to be bridged with contemporary science. Our founders, a team of Ayurvedic practitioners and technologists, set out to create a platform that doesn't just sell herbs, but educates and empowers users to take control of their health.
                                 </p>
                                 <p>
-                                    Today, Ayurvedha serves thousands of users by providing personalized Dosha analysis, AI-driven symptom checking, and a curated marketplace of scientifically validated herbal products.
+                                    Today, Ayurvedh serves thousands of users by providing personalized Dosha analysis, AI-driven symptom checking, and a curated marketplace of scientifically validated herbal products.
                                 </p>
                             </div>
                         </motion.div>
@@ -107,8 +107,8 @@ const About = () => {
                             transition={{ duration: 0.6, delay: 0.2 }}
                         >
                             <img
-                                src="https://images.unsplash.com/photo-1608265386093-9b24afcaa2bb?q=80&w=2670&auto=format&fit=crop"
-                                alt="Ayurvedic herbs and mortar"
+                                src="https://www.ayurindus.com/wp-content/uploads/2024/10/evolving-ayurveda-in-modern-medicine-1200x673.jpeg"
+                                alt="Evolving Ayurveda in Modern Medicine"
                                 className="w-full h-full object-cover"
                             />
                             <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent flex items-end p-8">

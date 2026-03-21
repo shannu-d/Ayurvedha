@@ -12,7 +12,7 @@ export const productController = {
             const { category, search, sort, page = '1', limit = '8' } = req.query as Record<string, string>;
 
             const filter: Record<string, any> = {};
-            if (category) filter.category = category;
+            if (category) filter.category = { $regex: new RegExp(`^${category.replace(/-/g, '-?')}$`, 'i') };
             if (search) {
                 filter.$or = [
                     { name: { $regex: search, $options: 'i' } },

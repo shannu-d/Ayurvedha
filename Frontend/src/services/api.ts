@@ -125,13 +125,38 @@ export const authApi = {
     });
     return handleResponse<{ message: string }>(res);
   },
-  saveDoshaProfile: async (dosha: string, scores: { Vata: number; Pitta: number; Kapha: number }) => {
+  saveDoshaProfile: async (
+    dosha: string,
+    scores: { Vata: number; Pitta: number; Kapha: number },
+    quizMeta?: { confidence?: number; answeredCount?: number; questionPath?: string[]; version?: string }
+  ) => {
     const res = await fetch(`${API_BASE}/auth/dosha-profile`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json", ...authHeader() },
-      body: JSON.stringify({ dosha, scores }),
+      body: JSON.stringify({ dosha, scores, quizMeta }),
     });
     return handleResponse<{ message: string; doshaProfile: any }>(res);
+  },
+  getDoshaHistory: async () => {
+    const res = await fetch(`${API_BASE}/auth/dosha-history`, {
+      headers: { "Content-Type": "application/json", ...authHeader() },
+    });
+    return handleResponse<{ history: any[]; latest: any }>(res);
+  },
+};
+
+// ─── Adaptive Dosha Quiz API ─────────────────────────────────────────────────
+export const doshaQuizApi = {
+  analyze: async (payload?: {
+    session?: any;
+    answer?: { questionId: string; optionId: string };
+  }) => {
+    const res = await fetch(`${API_BASE}/quiz/dosha/analyze`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...authHeader() },
+      body: JSON.stringify(payload || {}),
+    });
+    return handleResponse<any>(res);
   },
 };
 
@@ -306,15 +331,23 @@ export const adminApi = {
     });
     return handleResponse<any>(res);
   },
+  fetchPubmedArticles: async (herbName: string, compounds?: string[]) => {
+    const res = await fetch(`${API_BASE}/admin/ai/pubmed`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...authHeader() },
+      body: JSON.stringify({ herbName, compounds }),
+    });
+    return handleResponse<{ articles: any[]; pubmedLinks: string[] }>(res);
+  },
 };
 
 // ─── Symptom API (REAL backend) ────────────────────────────────────────────────
 export const symptomApi = {
-  analyze: async (symptoms: string, language: string) => {
+  analyze: async (symptoms: string, language: string, userDosha?: string) => {
     const res = await fetch(`${API_BASE}/symptoms/analyze`, {
       method: "POST",
       headers: { "Content-Type": "application/json", ...authHeader() },
-      body: JSON.stringify({ symptoms, language }),
+      body: JSON.stringify({ symptoms, language, userDosha }),
     });
     return handleResponse<any>(res);
   },
@@ -388,6 +421,24 @@ export const reviewApi = {
       headers: { ...authHeader() },
     });
     return handleResponse<{ message: string }>(res);
+  },
+};
+
+// ─── Doctor API (REAL backend) ────────────────────────────────────────────────
+export const doctorApi = {
+  getNearby: async (lat: number, lng: number, radius = 50, specialization?: string) => {
+    const q = new URLSearchParams({ lat: String(lat), lng: String(lng), radius: String(radius) });
+    if (specialization) q.set("specialization", specialization);
+    const res = await fetch(`${API_BASE}/doctors/nearby?${q}`, {
+      headers: { ...authHeader() },
+    });
+    return handleResponse<{ doctors: any[] }>(res);
+  },
+  getAll: async () => {
+    const res = await fetch(`${API_BASE}/doctors`, {
+      headers: { ...authHeader() },
+    });
+    return handleResponse<{ doctors: any[] }>(res);
   },
 };
 

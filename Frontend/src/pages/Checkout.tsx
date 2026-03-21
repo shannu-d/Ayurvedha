@@ -81,7 +81,7 @@ const Checkout = () => {
       key: orderData.keyId,
       amount: orderData.amount,
       currency: orderData.currency,
-      name: "Ayurvedha",
+      name: "Ayurvedh",
       description: "Authentic Ayurvedic Products",
       image: "/logo.png",
       order_id: orderData.razorpayOrderId,

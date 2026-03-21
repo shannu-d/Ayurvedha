@@ -88,6 +88,7 @@ Instructions:
 - dosha: one or more of Vata, Pitta, Kapha
 - suggestedImageUrls: 3-4 high-quality herb image URLs from the internet
 - activeCompounds: key phytocompounds with scientific names (e.g. Withanolides, Andrographolide)
+- category: choose the MOST RELEVANT single category from this list: [Antibacterial, Antiviral, Antifungal, Anti-inflammatory, Antioxidant, Immunomodulator, Adaptogen, Digestive, Detoxifying, Analgesic, Anti-diabetic, Cardioprotective, Hepatoprotective, Neuroprotective, Skin-healing, Respiratory-support]
 - Do NOT include any pubmedLinks — leave that field out entirely
 
 Return ONLY valid JSON matching this structure:
@@ -104,6 +105,7 @@ Return ONLY valid JSON matching this structure:
     "energy": "string",
     "vipaka": "string",
     "dosha": ["string"],
+    "category": "string",
     "description": "string",
     "benefits": ["string"],
     "healthBenefitGroups": [{ "groupName": "string", "detail": "string" }],
